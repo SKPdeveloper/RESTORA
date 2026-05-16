@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% block title %}Заявка {{ bid.pk }} — RESTORA{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">Заявка на тендер {{ bid.tender.code }}</h2>
+        </div>
+        <div class="col-auto ms-auto">
+            {% if bid.status == 'draft' and user == bid.master %}
+            <a href="{% url 'tenders:bid_submit' bid.pk %}" class="btn btn-accent btn-sm">Подати заявку</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-header">Кошторис — Роботи</div>
+            <div class="table-responsive">
+                <table class="table table-vcenter card-table">
+                    <thead>
+                        <tr><th>Категорія</th><th>Назва</th><th>Од.</th><th>Кільк.</th><th>Ціна</th><th>Сума</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for item in work_items %}
+                        <tr>
+                            <td class="small">{{ item.category.name }}</td>
+                            <td>{{ item.name }}</td>
+                            <td>{{ item.unit }}</td>
+                            <td class="mono">{{ item.quantity }}</td>
+                            <td class="mono price">₴{{ item.price_per_unit|floatformat:2 }}</td>
+                            <td class="mono price">₴{{ item.total_amount|floatformat:2 }}</td>
+                        </tr>
+                        {% endfor %}
+                        <tr class="fw-bold">
+                            <td colspan="5" class="text-end">Всього по роботах:</td>
+                            <td class="mono price">₴{{ total_works|floatformat:2 }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            {% if bid.status == 'draft' and user == bid.master %}
+            <div class="card-footer">
+                <form method="post" action="{% url 'tenders:work_item_add' bid.pk %}" class="row g-2">
+                    {% csrf_token %}
+                    <div class="col-md-3">{{ work_form.category }}</div>
+                    <div class="col-md-3">{{ work_form.name }}</div>
+                    <div class="col-md-1">{{ work_form.unit }}</div>
+                    <div class="col-md-2">{{ work_form.quantity }}</div>
+                    <div class="col-md-2">{{ work_form.price_per_unit }}</div>
+                    <div class="col-md-1"><button type="submit" class="btn btn-sm btn-accent w-100">+</button></div>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+        <div class="card">
+            <div class="card-header">Кошторис — Матеріали</div>
+            <div class="table-responsive">
+                <table class="table table-vcenter card-table">
+                    <thead>
+                        <tr><th>Категорія</th><th>Назва</th><th>Од.</th><th>Кільк.</th><th>Ціна</th><th>Сума</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for item in material_items %}
+                        <tr>
+                            <td class="small">{{ item.category.name }}</td>
+                            <td>{{ item.name }}</td>
+                            <td>{{ item.unit }}</td>
+                            <td class="mono">{{ item.quantity_planned }}</td>
+                            <td class="mono price">₴{{ item.price_per_unit|floatformat:2 }}</td>
+                            <td class="mono price">₴{{ item.total_amount|floatformat:2 }}</td>
+                        </tr>
+                        {% endfor %}
+                        <tr class="fw-bold">
+                            <td colspan="5" class="text-end">Всього по матеріалах:</td>
+                            <td class="mono price">₴{{ total_materials|floatformat:2 }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            {% if bid.status == 'draft' and user == bid.master %}
+            <div class="card-footer">
+                <form method="post" action="{% url 'tenders:material_item_add' bid.pk %}" class="row g-2">
+                    {% csrf_token %}
+                    <div class="col-md-3">{{ material_form.category }}</div>
+                    <div class="col-md-3">{{ material_form.name }}</div>
+                    <div class="col-md-1">{{ material_form.unit }}</div>
+                    <div class="col-md-2">{{ material_form.quantity_planned }}</div>
+                    <div class="col-md-2">{{ material_form.price_per_unit }}</div>
+                    <div class="col-md-1"><button type="submit" class="btn btn-sm btn-accent w-100">+</button></div>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header">Підсумок</div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2"><span>Роботи:</span><span class="price">₴{{ total_works|floatformat:2 }}</span></div>
+                <div class="d-flex justify-content-between mb-2"><span>Матеріали:</span><span class="price">₴{{ total_materials|floatformat:2 }}</span></div>
+                <hr>
+                <div class="d-flex justify-content-between fw-bold"><span>Загалом:</span><span class="price">₴{{ bid.total_amount|floatformat:2 }}</span></div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header">Інформація</div>
+            <div class="card-body">
+                <div class="mb-2">Статус: <span class="status-badge status-{{ bid.status }}">{{ bid.get_status_display }}</span></div>
+                <div class="mb-2">Старт: {{ bid.proposed_start_date }}</div>
+                <div class="mb-2">Завершення: {{ bid.proposed_end_date }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

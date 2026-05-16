@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Видалення — RESTORA{% endblock %}
+{% block content %}
+<div class="card">
+    <div class="card-body text-center py-5">
+        <h3 class="mb-3">Підтвердження видалення</h3>
+        <p class="text-muted">Ви впевнені, що хочете видалити замовлення "{{ object.title }}"?</p>
+        <form method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger">Видалити</button>
+            <a href="{% url 'orders:order_detail' object.pk %}" class="btn btn-outline-secondary">Скасувати</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

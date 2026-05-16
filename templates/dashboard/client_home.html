@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}Дашборд клієнта — RESTORA{% endblock %}
+{% block nav_home_active %}active{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2 class="page-title">Мій дашборд</h2>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="kpi-card">
+            <div class="kpi-label">Активні замовлення</div>
+            <div class="kpi-value">{{ active_count }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="kpi-card">
+            <div class="kpi-label">На тендері</div>
+            <div class="kpi-value">{{ tender_count }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="kpi-card">
+            <div class="kpi-label">Завершено</div>
+            <div class="kpi-value">{{ completed_count }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="kpi-card">
+            <div class="kpi-label">Баланс проєктів</div>
+            <div class="kpi-value price">₴{{ total_balance|floatformat:2 }}</div>
+        </div>
+    </div>
+</div>
+<h3 class="mb-3">Мої об'єкти</h3>
+<div class="row row-cards">
+    {% for order in orders %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card order-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="status-badge status-{{ order.status }}">{{ order.get_status_display }}</span>
+                    <span class="mono small text-muted">{{ order.code }}</span>
+                </div>
+                <h4 class="card-title">{{ order.title }}</h4>
+                <p class="text-muted small">{{ order.object_address }}</p>
+                <div class="d-flex justify-content-between align-items-center mt-3">
+                    <span class="small text-muted">Дедлайн: {{ order.deadline }}</span>
+                    <span class="price fw-bold">₴{{ order.budget_max|floatformat:0 }}</span>
+                </div>
+            </div>
+            <div class="progress">
+                <div class="progress-bar progress-bar-copper" style="width: {% if order.status == 'completed' %}100{% elif order.status == 'in_progress' %}60{% elif order.status == 'assigned' %}40{% else %}20{% endif %}%"></div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="empty-state">
+            <div class="empty-state-icon"><i class="ti ti-building"></i></div>
+            <p>У вас ще немає замовлень.</p>
+            <a href="{% url 'orders:order_create' %}" class="btn btn-accent">Створити замовлення</a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Мої заявки — RESTORA{% endblock %}
+{% block nav_my_bids_active %}active{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2 class="page-title">Мої заявки</h2>
+</div>
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+            <thead>
+                <tr><th>Тендер</th><th>Сума</th><th>Статус</th><th>Подано</th><th></th></tr>
+            </thead>
+            <tbody>
+                {% for bid in bids %}
+                <tr>
+                    <td><a href="{% url 'tenders:tender_detail' bid.tender.pk %}">{{ bid.tender.code }}</a></td>
+                    <td class="price">₴{{ bid.total_amount|floatformat:2 }}</td>
+                    <td><span class="status-badge status-{{ bid.status }}">{{ bid.get_status_display }}</span></td>
+                    <td>{{ bid.submitted_at|date:"d.m.Y"|default:"—" }}</td>
+                    <td><a href="{% url 'tenders:bid_detail' bid.pk %}" class="btn btn-sm btn-outline-accent">Відкрити</a></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-center text-muted py-4">Немає заявок</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

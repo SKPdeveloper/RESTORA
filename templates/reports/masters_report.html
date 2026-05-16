@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Звіт по майстрам — RESTORA{% endblock %}
+{% block nav_reports_active %}active{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2 class="page-title">Звіт по майстрам</h2>
+</div>
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+            <thead>
+                <tr><th>Майстер</th><th>Подано заявок</th><th>Виграно</th><th>Рейтинг</th></tr>
+            </thead>
+            <tbody>
+                {% for master in masters %}
+                <tr>
+                    <td>{{ master.username }}</td>
+                    <td>{{ master.bids_count }}</td>
+                    <td>{{ master.wins_count }}</td>
+                    <td>{{ master.master_profile.rating }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

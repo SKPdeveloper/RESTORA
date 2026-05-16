@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Вхід — RESTORA{% endblock %}
+{% block layout %}
+<div class="page page-center">
+    <div class="container container-tight py-4">
+        <div class="text-center mb-4">
+            <span class="restora-logo" style="color: var(--concrete-700); font-size: 2rem;">RESTORA</span>
+        </div>
+        <div class="card card-md">
+            <div class="card-body">
+                <h2 class="h2 text-center mb-4">Вхід в систему</h2>
+                <form method="post" action="{% url 'accounts:login' %}">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">Ім'я користувача</label>
+                        {{ form.username }}
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Пароль</label>
+                        {{ form.password }}
+                    </div>
+                    <div class="form-footer">
+                        <button type="submit" class="btn btn-accent w-100">Увійти</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <div class="text-center text-muted mt-3">
+            <a href="{% url 'accounts:register_client' %}">Реєстрація клієнта</a> ·
+            <a href="{% url 'accounts:register_master' %}">Реєстрація майстра</a>
+        </div>
+        <div class="text-center mt-3">
+            <a href="{% url 'dashboard:landing' %}" class="text-muted">← На головну</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

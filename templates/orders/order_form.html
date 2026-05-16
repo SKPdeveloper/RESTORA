@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}{% if object %}Редагування{% else %}Нове замовлення{% endif %} — RESTORA{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2 class="page-title">{% if object %}Редагування замовлення{% else %}Нове замовлення{% endif %}</h2>
+</div>
+<div class="card">
+    <div class="card-body">
+        <form method="post">
+            {% csrf_token %}
+            {% for field in form %}
+            <div class="mb-3">
+                <label class="form-label">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}<div class="invalid-feedback d-block">{{ field.errors }}</div>{% endif %}
+            </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-accent">Зберегти</button>
+            <a href="{% url 'orders:order_list' %}" class="btn btn-outline-secondary">Скасувати</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

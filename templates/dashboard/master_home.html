@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}Дашборд майстра — RESTORA{% endblock %}
+{% block nav_home_active %}active{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2 class="page-title">Кабінет майстра</h2>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="kpi-card">
+            <div class="kpi-label">Чернетки заявок</div>
+            <div class="kpi-value">{{ drafts.count }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="kpi-card">
+            <div class="kpi-label">Подано</div>
+            <div class="kpi-value">{{ submitted.count }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="kpi-card">
+            <div class="kpi-label">Виграні</div>
+            <div class="kpi-value">{{ won.count }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="kpi-card">
+            <div class="kpi-label">Архів</div>
+            <div class="kpi-value">{{ archived.count }}</div>
+        </div>
+    </div>
+</div>
+<h3 class="mb-3">Активні тендери</h3>
+<div class="row row-cards">
+    {% for tender in active_tenders %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="status-badge status-open">{{ tender.get_status_display }}</span>
+                    <span class="mono small text-muted">{{ tender.code }}</span>
+                </div>
+                <h4 class="card-title">{{ tender.title }}</h4>
+                <p class="text-muted small">{{ tender.order.object_address }}</p>
+                <div class="d-flex justify-content-between align-items-center mt-3">
+                    <span class="small text-muted">Прийом до: {{ tender.bids_close_at|date:"d.m.Y" }}</span>
+                    <span class="price fw-bold">₴{{ tender.order.budget_max|floatformat:0 }}</span>
+                </div>
+            </div>
+            <div class="card-footer">
+                <a href="{% url 'tenders:tender_detail' tender.pk %}" class="btn btn-sm btn-accent">Детальніше</a>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="empty-state">
+            <div class="empty-state-icon"><i class="ti ti-gavel"></i></div>
+            <p>Наразі немає активних тендерів.</p>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

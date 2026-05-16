@@ -1,0 +1,179 @@
+{% extends 'base.html' %}
+{% block title %}{{ order.code }} — RESTORA{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">{{ order.title }}</h2>
+            <div class="text-muted mono small">{{ order.code }}</div>
+        </div>
+        <div class="col-auto ms-auto">
+            {% if order.status == 'draft' and user == order.client %}
+            <a href="{% url 'orders:order_edit' order.pk %}" class="btn btn-outline-accent btn-sm">Редагувати</a>
+            <a href="{% url 'orders:order_submit' order.pk %}" class="btn btn-accent btn-sm">Подати</a>
+            {% endif %}
+            {% if user.role == 'manager' and order.status == 'submitted' %}
+            <a href="{% url 'tenders:tender_create' order.pk %}" class="btn btn-accent btn-sm">Створити тендер</a>
+            {% endif %}
+            {% if user == order.client and order.balance %}
+            <a href="{% url 'payments:deposit' order.pk %}" class="btn btn-outline-accent btn-sm">Поповнити баланс</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-header">Опис об'єкта</div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6"><strong>Адреса:</strong> {{ order.object_address }}</div>
+                    <div class="col-md-6"><strong>Рік будівництва:</strong> {{ order.object_built_year|default:"—" }}</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-6"><strong>Категорія:</strong> {{ order.heritage_category.name }}</div>
+                    <div class="col-md-6"><strong>Площа:</strong> {{ order.object_area_sqm|default:"—" }} м²</div>
+                </div>
+                <div class="mb-3">
+                    <strong>Опис:</strong>
+                    <div class="mt-2">{{ order.description|safe }}</div>
+                </div>
+            </div>
+        </div>
+        {% if order.tender %}
+        <div class="card mb-3">
+            <div class="card-header">Тендер</div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <div class="mono small">{{ order.tender.code }}</div>
+                        <div><a href="{% url 'tenders:tender_detail' order.tender.pk %}">{{ order.tender.title }}</a></div>
+                    </div>
+                    <span class="status-badge status-{{ order.tender.status }}">{{ order.tender.get_status_display }}</span>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        {% if order.tender and order.tender.awarded_bid %}
+        <div class="card mb-3">
+            <div class="card-header">Роботи та матеріали</div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-vcenter card-table mb-0">
+                        <thead>
+                            <tr><th>Назва</th><th>Од.</th><th>Статус</th><th>Сума</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            {% for work in order.tender.awarded_bid.estimate.work_items.all %}
+                            <tr>
+                                <td>{{ work.name }}</td>
+                                <td>{{ work.unit }}</td>
+                                <td><span class="status-badge status-{{ work.status }}">{{ work.get_status_display }}</span></td>
+                                <td class="price">₴{{ work.total_amount|floatformat:2 }}</td>
+                                <td>
+                                    <div class="btn-list">
+                                        {% if user.role == 'master' and work.status == 'planned' %}
+                                        <a href="{% url 'estimates:work_item_status' work.pk 'in_progress' %}" class="btn btn-sm btn-accent">Розпочати</a>
+                                        {% elif user.role == 'master' and work.status == 'in_progress' %}
+                                        <a href="{% url 'estimates:work_item_status' work.pk 'done_master' %}" class="btn btn-sm btn-warning">Завершено</a>
+                                        <a href="{% url 'estimates:work_photo_upload' work.pk %}" class="btn btn-sm btn-outline-accent">Фото</a>
+                                        {% elif user.role == 'client' and work.status == 'done_master' %}
+                                        <a href="{% url 'estimates:work_item_status' work.pk 'accepted' %}" class="btn btn-sm btn-success">Прийняти</a>
+                                        <a href="{% url 'estimates:work_item_status' work.pk 'rework' %}" class="btn btn-sm btn-danger">На переробку</a>
+                                        {% endif %}
+                                        {% if user.role == 'manager' and work.status == 'accepted' %}
+                                        <a href="{% url 'payments:pay_tranche' work.pk %}" class="btn btn-sm btn-accent">Транш</a>
+                                        {% endif %}
+                                        <a href="{% url 'documents:work_act_pdf' work.pk %}" target="_blank" class="btn btn-sm btn-outline-secondary">PDF</a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <hr class="my-0">
+                <div class="table-responsive">
+                    <table class="table table-vcenter card-table mb-0">
+                        <thead>
+                            <tr><th>Матеріал</th><th>Од.</th><th>Статус</th><th>Витрачено</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            {% for mat in order.tender.awarded_bid.estimate.material_items.all %}
+                            <tr>
+                                <td>{{ mat.name }}</td>
+                                <td>{{ mat.unit }}</td>
+                                <td><span class="status-badge status-{{ mat.status }}">{{ mat.get_status_display }}</span></td>
+                                <td>{{ mat.quantity_consumed }} / {{ mat.quantity_planned }}</td>
+                                <td>
+                                    {% if user.role == 'master' %}
+                                    <div class="btn-list">
+                                        <a href="{% url 'estimates:material_item_status' mat.pk 'ordered' %}" class="btn btn-sm btn-outline-secondary">Замовлено</a>
+                                        <a href="{% url 'estimates:material_item_status' mat.pk 'delivered' %}" class="btn btn-sm btn-outline-secondary">Доставлено</a>
+                                        <a href="{% url 'estimates:material_item_status' mat.pk 'in_use' %}" class="btn btn-sm btn-outline-secondary">В роботі</a>
+                                        <a href="{% url 'estimates:material_item_status' mat.pk 'consumed' %}" class="btn btn-sm btn-outline-secondary">Витрачено</a>
+                                    </div>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="card mb-3">
+            <div class="card-header">Документи</div>
+            <div class="card-body">
+                <a href="{% url 'documents:estimate_pdf' order.tender.awarded_bid.pk %}" target="_blank" class="btn btn-outline-accent">
+                    <i class="ti ti-file-type-pdf"></i> Кошторис PDF
+                </a>
+            </div>
+        </div>
+        {% endif %}
+        <div class="card">
+            <div class="card-header">Вкладення</div>
+            <div class="card-body">
+                {% if order.attachments.exists %}
+                <div class="row">
+                    {% for att in order.attachments.all %}
+                    <div class="col-md-4 mb-2">
+                        <a href="{{ att.file.url }}" target="_blank" class="d-block card p-2 text-decoration-none">
+                            <i class="ti ti-paperclip"></i> {{ att.caption|default:att.file.name }}
+                        </a>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted">Немає вкладень.</p>
+                {% endif %}
+                {% if user == order.client %}
+                <a href="{% url 'orders:attachment_add' order.pk %}" class="btn btn-sm btn-outline-accent">Додати вкладення</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header">Фінанси</div>
+            <div class="card-body">
+                <div class="mb-2">Бюджет: <span class="price">₴{{ order.budget_min|floatformat:0 }} — ₴{{ order.budget_max|floatformat:0 }}</span></div>
+                <div class="mb-2">Дедлайн: {{ order.deadline }}</div>
+                {% if order.balance %}
+                <hr>
+                <div class="mb-2">Внесено: <span class="price">₴{{ order.balance.deposited|floatformat:2 }}</span></div>
+                <div class="mb-2">Виплачено: <span class="price">₴{{ order.balance.paid_out|floatformat:2 }}</span></div>
+                <div class="mb-2">Доступно: <span class="price">₴{{ order.balance.available|floatformat:2 }}</span></div>
+                {% endif %}
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header">Історія</div>
+            <div class="card-body">
+                <div class="small text-muted">Створено: {{ order.created_at|date:"d.m.Y H:i" }}</div>
+                <div class="small text-muted">Оновлено: {{ order.updated_at|date:"d.m.Y H:i" }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

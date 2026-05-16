@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}Фінансовий звіт — RESTORA{% endblock %}
+{% block nav_reports_active %}active{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2 class="page-title">Фінансовий звіт</h2>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-4">
+        <div class="kpi-card">
+            <div class="kpi-label">Поповнення</div>
+            <div class="kpi-value price">₴{{ total_deposits|floatformat:0 }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-4">
+        <div class="kpi-card">
+            <div class="kpi-label">Транші</div>
+            <div class="kpi-value price">₴{{ total_tranches|floatformat:0 }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-4">
+        <div class="kpi-card">
+            <div class="kpi-label">Комісія</div>
+            <div class="kpi-value price">₴{{ total_commission|floatformat:0 }}</div>
+        </div>
+    </div>
+</div>
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+            <thead>
+                <tr><th>Код</th><th>Тип</th><th>Сума</th><th>Від</th><th>Кому</th><th>Опис</th></tr>
+            </thead>
+            <tbody>
+                {% for payment in payments %}
+                <tr>
+                    <td class="mono">{{ payment.code }}</td>
+                    <td>{{ payment.get_payment_type_display }}</td>
+                    <td class="price">₴{{ payment.amount|floatformat:2 }}</td>
+                    <td>{{ payment.from_user.username|default:"—" }}</td>
+                    <td>{{ payment.to_user.username|default:"—" }}</td>
+                    <td class="small">{{ payment.description }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

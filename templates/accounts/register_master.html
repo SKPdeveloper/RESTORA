@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}Реєстрація майстра — RESTORA{% endblock %}
+{% block layout %}
+<div class="page page-center">
+    <div class="container container-tight py-4">
+        <div class="text-center mb-4">
+            <span class="restora-logo" style="color: var(--concrete-700); font-size: 2rem;">RESTORA</span>
+        </div>
+        <div class="card card-md">
+            <div class="card-body">
+                <h2 class="h2 text-center mb-4">Реєстрація майстра</h2>
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">Ім'я користувача</label>
+                        {{ form.username }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        {{ form.email }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Повне ім'я / назва</label>
+                        {{ form.full_name }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Правовий статус</label>
+                        {{ form.legal_status }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Спеціалізації</label>
+                        <div class="form-selectgroup form-selectgroup-boxes d-flex flex-wrap">
+                            {% for spec in form.specializations %}
+                            <label class="form-selectgroup-item flex-fill m-1">
+                                {{ spec.tag }}
+                                <span class="form-selectgroup-label d-flex align-items-center p-3">
+                                    <span class="me-3"><span class="form-selectgroup-check"></span></span>
+                                    <span class="form-selectgroup-label-content">
+                                        <span class="form-selectgroup-title strong mb-1">{{ spec.choice_label }}</span>
+                                    </span>
+                                </span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Пароль</label>
+                        {{ form.password1 }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Підтвердження пароля</label>
+                        {{ form.password2 }}
+                    </div>
+                    <div class="form-footer">
+                        <button type="submit" class="btn btn-accent w-100">Зареєструватися</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <div class="text-center text-muted mt-3">
+            <a href="{% url 'accounts:login' %}">Вже маєте акаунт? Увійти</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

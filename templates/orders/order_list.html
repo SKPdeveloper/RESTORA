@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}Замовлення — RESTORA{% endblock %}
+{% block nav_orders_active %}active{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div class="row align-items-center">
+        <div class="col"><h2 class="page-title">{% if user.role == 'manager' %}Всі замовлення{% else %}Мої об'єкти{% endif %}</h2></div>
+        {% if user.role == 'client' %}
+        <div class="col-auto ms-auto">
+            <a href="{% url 'orders:order_create' %}" class="btn btn-accent"><i class="ti ti-plus"></i> Нове замовлення</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+            <thead>
+                <tr><th>Код</th><th>Назва</th>{% if user.role == 'manager' %}<th>Клієнт</th>{% endif %}<th>Адреса</th><th>Статус</th><th>Бюджет</th><th></th></tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                <tr>
+                    <td class="mono">{{ order.code }}</td>
+                    <td><a href="{% url 'orders:order_detail' order.pk %}">{{ order.title }}</a></td>
+                    {% if user.role == 'manager' %}<td>{{ order.client.username }}</td>{% endif %}
+                    <td class="small text-muted">{{ order.object_address }}</td>
+                    <td><span class="status-badge status-{{ order.status }}">{{ order.get_status_display }}</span></td>
+                    <td class="price">₴{{ order.budget_max|floatformat:0 }}</td>
+                    <td><a href="{% url 'orders:order_detail' order.pk %}" class="btn btn-sm btn-outline-accent">Відкрити</a></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-center text-muted py-4">Немає замовлень</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

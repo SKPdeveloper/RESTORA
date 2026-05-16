@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}Профіль — RESTORA{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">Мій профіль</h2>
+        </div>
+        <div class="col-auto ms-auto">
+            <a href="{% url 'accounts:portfolio' %}" class="btn btn-outline-accent">
+                <i class="ti ti-photo"></i> Портфоліо
+            </a>
+        </div>
+    </div>
+</div>
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">Редагування профілю</div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    {% for field in form %}
+                    <div class="mb-3">
+                        <label class="form-label">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.help_text %}<small class="form-hint">{{ field.help_text }}</small>{% endif %}
+                        {% if field.errors %}<div class="invalid-feedback d-block">{{ field.errors }}</div>{% endif %}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-accent">Зберегти</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">Статус</div>
+            <div class="card-body">
+                <div class="mb-2">Роль: <span class="badge bg-secondary">{{ user.get_role_display }}</span></div>
+                <div class="mb-2">Верифікація:
+                    {% if user.is_verified %}
+                        <span class="badge bg-success">Підтверджено</span>
+                    {% else %}
+                        <span class="badge bg-warning">Очікує</span>
+                    {% endif %}
+                </div>
+                {% if profile and profile.is_profile_complete %}
+                <div class="mb-2">Профіль: <span class="badge bg-success">Заповнено</span></div>
+                {% else %}
+                <div class="mb-2">Профіль: <span class="badge bg-warning">Не заповнено</span></div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

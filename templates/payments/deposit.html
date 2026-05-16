@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Поповнення балансу — RESTORA{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2 class="page-title">Поповнення балансу</h2>
+    <div class="text-muted mono small">{{ order.code }}</div>
+</div>
+<div class="card">
+    <div class="card-body">
+        <p>Поточний баланс: <span class="price fw-bold">₴{{ order.balance.available|floatformat:2 }}</span></p>
+        <form method="post">
+            {% csrf_token %}
+            <div class="mb-3">
+                <label class="form-label">Сума (₴)</label>
+                <input type="number" name="amount" class="form-control" step="0.01" min="1" required>
+            </div>
+            <button type="submit" class="btn btn-accent">Поповнити (симуляція)</button>
+            <a href="{% url 'orders:order_detail' order.pk %}" class="btn btn-outline-secondary">Скасувати</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

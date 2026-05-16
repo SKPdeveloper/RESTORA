@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Звіт по проєктам — RESTORA{% endblock %}
+{% block nav_reports_active %}active{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2 class="page-title">Зведений звіт по проєктам</h2>
+</div>
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+            <thead>
+                <tr><th>Код</th><th>Назва</th><th>Клієнт</th><th>Статус</th><th>Бюджет</th><th>Внесено</th><th>Виплачено</th></tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                <tr>
+                    <td class="mono">{{ order.code }}</td>
+                    <td>{{ order.title }}</td>
+                    <td>{{ order.client.username }}</td>
+                    <td><span class="status-badge status-{{ order.status }}">{{ order.get_status_display }}</span></td>
+                    <td class="price">₴{{ order.budget_max|floatformat:0 }}</td>
+                    <td class="price">₴{{ order.balance.deposited|floatformat:0 }}</td>
+                    <td class="price">₴{{ order.balance.paid_out|floatformat:0 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

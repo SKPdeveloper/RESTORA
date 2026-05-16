@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% block title %}RESTORA — Облік. Прозорість. Спадщина.{% endblock %}
+{% block body_class %}theme-dark{% endblock %}
+{% block layout %}
+<div class="landing-hero">
+    <div class="container-xl position-relative">
+        <div class="row align-items-center">
+            <div class="col-lg-7 py-5">
+                <h1 class="display-4 mb-3">Облік. Прозорість. Спадщина.</h1>
+                <div class="copper-line"></div>
+                <p class="lead mb-4">
+                    Інформаційна система обліку матеріалів і робіт у проєктах реставрації будівель.
+                    Повний цикл: від замовлення до закривних документів.
+                </p>
+                <div class="d-flex gap-3">
+                    <a href="{% url 'accounts:register_client' %}" class="btn btn-accent btn-lg">
+                        <i class="ti ti-building"></i> Замовити реставрацію
+                    </a>
+                    <a href="{% url 'accounts:register_master' %}" class="btn btn-outline-light btn-lg">
+                        <i class="ti ti-hammer"></i> Стати майстром
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-5 d-none d-lg-block">
+                <div class="card" style="background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.06);">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center mb-3">
+                            <span class="avatar me-3" style="background: var(--copper-500);"><i class="ti ti-building-arch"></i></span>
+                            <div>
+                                <div class="fw-bold text-white">Замовник</div>
+                                <div class="small text-muted">Створює замовлення та контролює виконання</div>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center mb-3">
+                            <span class="avatar me-3" style="background: var(--steel-500);"><i class="ti ti-user-check"></i></span>
+                            <div>
+                                <div class="fw-bold text-white">Менеджер</div>
+                                <div class="small text-muted">Керує тендерами та документообігом</div>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <span class="avatar me-3" style="background: var(--copper-700);"><i class="ti ti-hammer"></i></span>
+                            <div>
+                                <div class="fw-bold text-white">Майстер</div>
+                                <div class="small text-muted">Подає заявки та виконує роботи</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="py-5" style="background: var(--glass-0);">
+    <div class="container-xl">
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="mb-3" style="color: var(--copper-500);"><i class="ti ti-file-invoice" style="font-size: 2rem;"></i></div>
+                        <h4>Позиційні кошториси</h4>
+                        <p class="text-muted">Детальний розрахунок робіт і матеріалів з розбивкою по категоріях та етапах.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="mb-3" style="color: var(--copper-500);"><i class="ti ti-gavel" style="font-size: 2rem;"></i></div>
+                        <h4>Сліпий тендер</h4>
+                        <p class="text-muted">Прозора процедура вибору підрядника без можливості змови до закриття.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="mb-3" style="color: var(--copper-500);"><i class="ti ti-file-type-pdf" style="font-size: 2rem;"></i></div>
+                        <h4>Документи в PDF</h4>
+                        <p class="text-muted">Акти, кошториси та звіти з повною підтримкою кирилиці та фірмовим стилем.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<footer class="footer" style="background: var(--concrete-900); color: var(--steel-300);">
+    <div class="container-xl py-4 text-center">
+        <span class="restora-logo" style="font-size: 1rem;">RESTORA</span>
+        <div class="mt-2 small">© 2025 Система обліку реставраційних робіт</div>
+    </div>
+</footer>
+{% endblock %}

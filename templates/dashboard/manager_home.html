@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% block title %}Дашборд менеджера — RESTORA{% endblock %}
+{% block nav_home_active %}active{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2 class="page-title">Командний центр</h2>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-4 col-xl-2">
+        <div class="kpi-card">
+            <div class="kpi-label">Активні тендери</div>
+            <div class="kpi-value">{{ active_tenders }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-4 col-xl-2">
+        <div class="kpi-card">
+            <div class="kpi-label">Заявки на модерацію</div>
+            <div class="kpi-value">{{ pending_masters }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-4 col-xl-2">
+        <div class="kpi-card">
+            <div class="kpi-label">Очікують присудження</div>
+            <div class="kpi-value">{{ awaiting_award }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-4 col-xl-2">
+        <div class="kpi-card">
+            <div class="kpi-label">У виконанні</div>
+            <div class="kpi-value">{{ in_progress }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-4 col-xl-2">
+        <div class="kpi-card">
+            <div class="kpi-label">Проблемних</div>
+            <div class="kpi-value">{{ problematic }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-4 col-xl-2">
+        <div class="kpi-card">
+            <div class="kpi-label">Комісія за місяць</div>
+            <div class="kpi-value price">₴{{ monthly_commission|floatformat:0 }}</div>
+        </div>
+    </div>
+</div>
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">Останні замовлення</div>
+            <div class="table-responsive">
+                <table class="table table-vcenter card-table">
+                    <thead>
+                        <tr><th>Код</th><th>Клієнт</th><th>Статус</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for order in recent_orders %}
+                        <tr>
+                            <td class="mono">{{ order.code }}</td>
+                            <td>{{ order.client.username }}</td>
+                            <td><span class="status-badge status-{{ order.status }}">{{ order.get_status_display }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">Останні тендери</div>
+            <div class="table-responsive">
+                <table class="table table-vcenter card-table">
+                    <thead>
+                        <tr><th>Код</th><th>Статус</th><th>Заявок</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for tender in recent_tenders %}
+                        <tr>
+                            <td class="mono">{{ tender.code }}</td>
+                            <td><span class="status-badge status-{{ tender.status }}">{{ tender.get_status_display }}</span></td>
+                            <td>{{ tender.bids.count }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block title %}{{ tender.code }} — RESTORA{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">{{ tender.title }}</h2>
+            <div class="text-muted mono small">{{ tender.code }}</div>
+        </div>
+        <div class="col-auto ms-auto">
+            {% if user.role == 'manager' %}
+                {% if tender.status == 'draft' %}
+                <a href="{% url 'tenders:tender_publish' tender.pk %}" class="btn btn-accent btn-sm">Опублікувати</a>
+                {% elif tender.status == 'open' %}
+                <a href="{% url 'tenders:tender_close_bids' tender.pk %}" class="btn btn-warning btn-sm">Завершити прийом</a>
+                {% elif tender.status == 'closed' %}
+                <span class="text-muted small">Оберіть переможця у списку заявок</span>
+                {% endif %}
+            {% endif %}
+            {% if can_bid and not user_bid %}
+            <a href="{% url 'tenders:bid_create' tender.pk %}" class="btn btn-accent btn-sm">Подати заявку</a>
+            {% elif user_bid %}
+            <a href="{% url 'tenders:bid_detail' user_bid.pk %}" class="btn btn-outline-accent btn-sm">Моя заявка</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-header">Технічне завдання</div>
+            <div class="card-body">{{ tender.tech_specification|safe }}</div>
+        </div>
+        <div class="card mb-3">
+            <div class="card-header">Критерії оцінки</div>
+            <div class="card-body">{{ tender.evaluation_criteria|safe }}</div>
+        </div>
+        <div class="card">
+            <div class="card-header">Заявки {% if tender.blind_until_close and tender.status == 'open' and user.role != 'manager' %}(суми приховані до закриття){% endif %}</div>
+            <div class="table-responsive">
+                <table class="table table-vcenter card-table">
+                    <thead>
+                        <tr><th>Майстер</th><th>Дата подачі</th><th>Сума</th><th>Статус</th>{% if user.role == 'manager' or tender.status != 'open' %}<th></th>{% endif %}</tr>
+                    </thead>
+                    <tbody>
+                        {% for bid in bids %}
+                        <tr>
+                            <td>{{ bid.master.username }}</td>
+                            <td>{{ bid.submitted_at|date:"d.m.Y"|default:"—" }}</td>
+                            <td class="price">
+                                {% if tender.blind_until_close and tender.status == 'open' and user.role != 'manager' %}
+                                <span class="text-muted">Приховано</span>
+                                {% else %}
+                                ₴{{ bid.total_amount|floatformat:2 }}
+                                {% endif %}
+                            </td>
+                            <td><span class="status-badge status-{{ bid.status }}">{{ bid.get_status_display }}</span></td>
+                            {% if user.role == 'manager' and tender.status == 'closed' %}
+                            <td><a href="{% url 'tenders:tender_award' tender.pk bid.pk %}" class="btn btn-sm btn-accent">Присудити</a></td>
+                            {% elif user.role == 'manager' or tender.status != 'open' %}
+                            <td><a href="{% url 'tenders:bid_detail' bid.pk %}" class="btn btn-sm btn-outline-accent">Деталі</a></td>
+                            {% endif %}
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-4">Немає заявок</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header">Інформація</div>
+            <div class="card-body">
+                <div class="mb-2">Замовлення: <a href="{% url 'orders:order_detail' tender.order.pk %}">{{ tender.order.code }}</a></div>
+                <div class="mb-2">Відкриття: {{ tender.bids_open_at|date:"d.m.Y H:i" }}</div>
+                <div class="mb-2">Закриття: {{ tender.bids_close_at|date:"d.m.Y H:i" }}</div>
+                <div class="mb-2">Очікуваний старт: {{ tender.expected_start_date }}</div>
+                <div class="mb-2">Очікуване завершення: {{ tender.expected_end_date }}</div>
+            </div>
+        </div>
+        {% if tender.awarded_bid %}
+        <div class="card">
+            <div class="card-header">Переможець</div>
+            <div class="card-body">
+                <div class="fw-bold">{{ tender.awarded_bid.master.username }}</div>
+                <div class="price">₴{{ tender.awarded_bid.total_amount|floatformat:2 }}</div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

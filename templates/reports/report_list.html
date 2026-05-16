@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}Звіти — RESTORA{% endblock %}
+{% block nav_reports_active %}active{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2 class="page-title">Звіти</h2>
+</div>
+<div class="row g-3">
+    <div class="col-sm-6 col-lg-3">
+        <div class="kpi-card">
+            <div class="kpi-label">Замовлень</div>
+            <div class="kpi-value">{{ orders_count }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="kpi-card">
+            <div class="kpi-label">Тендерів</div>
+            <div class="kpi-value">{{ tenders_count }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="kpi-card">
+            <div class="kpi-label">Заявок</div>
+            <div class="kpi-value">{{ bids_count }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="kpi-card">
+            <div class="kpi-label">Оборот</div>
+            <div class="kpi-value price">₴{{ payments_total|floatformat:0 }}</div>
+        </div>
+    </div>
+</div>
+<div class="row g-3 mt-2">
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h4>Зведений звіт по проєктам</h4>
+                <p class="text-muted">Бюджет vs факт, виконані роботи, матеріали.</p>
+                <a href="{% url 'reports:project_report' %}" class="btn btn-outline-accent">Відкрити</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h4>Звіт по майстрам</h4>
+                <p class="text-muted">Топ за обсягом, рейтинг, завершені проєкти.</p>
+                <a href="{% url 'reports:masters_report' %}" class="btn btn-outline-accent">Відкрити</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h4>Фінансовий звіт</h4>
+                <p class="text-muted">Платіжний оборот, розбивка по типах.</p>
+                <a href="{% url 'reports:finance_report' %}" class="btn btn-outline-accent">Відкрити</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Вкладення — RESTORA{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2 class="page-title">Додати вкладення</h2>
+</div>
+<div class="card">
+    <div class="card-body">
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            {% for field in form %}
+            <div class="mb-3">
+                <label class="form-label">{{ field.label }}</label>
+                {{ field }}
+            </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-accent">Зберегти</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

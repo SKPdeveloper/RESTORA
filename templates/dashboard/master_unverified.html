@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Очікування верифікації — RESTORA{% endblock %}
+{% block content %}
+<div class="empty-state py-5">
+    <div class="empty-state-icon"><i class="ti ti-clock"></i></div>
+    <h3>Профіль на перевірці</h3>
+    <p class="text-muted">Ваш профіль очікує верифікації менеджером. Після підтвердження ви зможете брати участь у тендерах.</p>
+    <a href="{% url 'accounts:profile' %}" class="btn btn-accent">Редагувати профіль</a>
+</div>
+{% endblock %}

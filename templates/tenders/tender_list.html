@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Тендери — RESTORA{% endblock %}
+{% block nav_tenders_active %}active{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div class="row align-items-center">
+        <div class="col"><h2 class="page-title">Тендери</h2></div>
+    </div>
+</div>
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+            <thead>
+                <tr><th>Код</th><th>Назва</th><th>Статус</th><th>Прийом до</th><th>Заявок</th><th></th></tr>
+            </thead>
+            <tbody>
+                {% for tender in tenders %}
+                <tr>
+                    <td class="mono">{{ tender.code }}</td>
+                    <td><a href="{% url 'tenders:tender_detail' tender.pk %}">{{ tender.title }}</a></td>
+                    <td><span class="status-badge status-{{ tender.status }}">{{ tender.get_status_display }}</span></td>
+                    <td>{{ tender.bids_close_at|date:"d.m.Y H:i" }}</td>
+                    <td>{{ tender.bids.count }}</td>
+                    <td><a href="{% url 'tenders:tender_detail' tender.pk %}" class="btn btn-sm btn-outline-accent">Відкрити</a></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">Немає тендерів</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

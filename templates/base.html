@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}RESTORA{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0-beta21/dist/css/tabler.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0-beta21/dist/css/tabler-flags.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.0.0/dist/tabler-icons.min.css" rel="stylesheet">
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/restora.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+    {% block layout %}
+    <div class="page">
+        {% if user.is_authenticated %}
+        <aside class="navbar navbar-vertical navbar-expand-lg sidebar" data-bs-theme="dark">
+            <div class="container-fluid">
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-menu" aria-controls="sidebar-menu" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <h1 class="navbar-brand navbar-brand-autodark">
+                    <a href="{% url 'dashboard:dashboard_home' %}">
+                        <span class="restora-logo">RESTORA</span>
+                    </a>
+                </h1>
+                <div class="navbar-nav flex-row d-lg-none">
+                    <div class="nav-item d-none d-lg-flex me-3">
+                        <div class="btn-list">
+                            {% if user.role == 'client' %}
+                            <a href="{% url 'orders:order_create' %}" class="btn btn-accent">
+                                <i class="ti ti-plus"></i> Нове замовлення
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="nav-item dropdown">
+                        <a href="#" class="nav-link d-flex lh-1 text-reset p-0" data-bs-toggle="dropdown" aria-label="Open user menu">
+                            <span class="avatar avatar-sm" style="background-image: url({% if user.avatar %}{{ user.avatar.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %})"></span>
+                            <div class="d-none d-xl-block ps-2">
+                                <div>{{ user.username }}</div>
+                                <div class="mt-1 small text-muted">{{ user.get_role_display }}</div>
+                            </div>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
+                            <a href="{% url 'accounts:profile' %}" class="dropdown-item">Профіль</a>
+                            <a href="{% url 'accounts:logout' %}" class="dropdown-item">Вихід</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="collapse navbar-collapse" id="sidebar-menu">
+                    <ul class="navbar-nav pt-lg-3">
+                        <li class="nav-item">
+                            <a class="nav-link {% block nav_home_active %}{% endblock %}" href="{% url 'dashboard:dashboard_home' %}">
+                                <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-layout-dashboard"></i></span>
+                                <span class="nav-link-title">Головна</span>
+                            </a>
+                        </li>
+                        {% if user.role == 'client' or user.role == 'manager' %}
+                        <li class="nav-item">
+                            <a class="nav-link {% block nav_orders_active %}{% endblock %}" href="{% url 'orders:order_list' %}">
+                                <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-building"></i></span>
+                                <span class="nav-link-title">{% if user.role == 'client' %}Мої об'єкти{% else %}Замовлення{% endif %}</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                        {% if user.role == 'master' or user.role == 'manager' %}
+                        <li class="nav-item">
+                            <a class="nav-link {% block nav_tenders_active %}{% endblock %}" href="{% url 'tenders:tender_list' %}">
+                                <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-gavel"></i></span>
+                                <span class="nav-link-title">Тендери</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                        {% if user.role == 'master' %}
+                        <li class="nav-item">
+                            <a class="nav-link {% block nav_my_bids_active %}{% endblock %}" href="{% url 'tenders:my_bids' %}">
+                                <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-file-description"></i></span>
+                                <span class="nav-link-title">Мої заявки</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                        {% if user.role == 'manager' %}
+                        <li class="nav-item">
+                            <a class="nav-link {% block nav_reports_active %}{% endblock %}" href="{% url 'reports:report_list' %}">
+                                <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-chart-bar"></i></span>
+                                <span class="nav-link-title">Звіти</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </div>
+        </aside>
+        {% endif %}
+
+        <div class="page-wrapper">
+            {% if user.is_authenticated %}
+            <header class="navbar navbar-expand-md navbar-light d-none d-lg-flex d-print-none">
+                <div class="container-xl">
+                    <div class="navbar-nav flex-row order-md-last">
+                        <div class="nav-item dropdown">
+                            <a href="#" class="nav-link d-flex lh-1 text-reset p-0" data-bs-toggle="dropdown" aria-label="Open user menu">
+                                <span class="avatar avatar-sm" style="background-image: url({% if user.avatar %}{{ user.avatar.url }}{% else %}data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiNHN0E4QjgiIHN0cm9rZS13aWR0aD0iMiI+PHBhdGggZD0iTTIwIDIxdi0yYTQgNCAwIDAgMC00LTRIOGE0IDQgMCAwIDAtNCA0djIiPjwvcGF0aD48Y2lyY2xlIGN4PSIxMiIgY3k9IjciIHI9IjQiPjwvY2lyY2xlPjwvc3ZnPg=={% endif %})"></span>
+                                <div class="d-none d-xl-block ps-2">
+                                    <div>{{ user.username }}</div>
+                                    <div class="mt-1 small text-muted">{{ user.get_role_display }}</div>
+                                </div>
+                            </a>
+                            <div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
+                                <a href="{% url 'accounts:profile' %}" class="dropdown-item">Профіль</a>
+                                <div class="dropdown-divider"></div>
+                                <a href="{% url 'accounts:logout' %}" class="dropdown-item">Вихід</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="collapse navbar-collapse" id="navbar-menu">
+                        <div>
+                            {% if user.role == 'client' %}
+                            <a href="{% url 'orders:order_create' %}" class="btn btn-accent">
+                                <i class="ti ti-plus"></i> Нове замовлення
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </header>
+            {% endif %}
+
+            <div class="page-body">
+                <div class="container-xl">
+                    {% if messages %}
+                        {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible" role="alert">
+                            <div class="d-flex">
+                                <div>{{ message }}</div>
+                            </div>
+                            <a class="btn-close" data-bs-dismiss="alert" aria-label="close"></a>
+                        </div>
+                        {% endfor %}
+                    {% endif %}
+                    {% block content %}{% endblock %}
+                </div>
+            </div>
+
+            {% if user.is_authenticated %}
+            <footer class="footer footer-transparent d-print-none">
+                <div class="container-xl">
+                    <div class="row text-center align-items-center flex-row-reverse">
+                        <div class="col-lg-auto ms-lg-auto">
+                            <ul class="list-inline list-inline-dots mb-0">
+                                <li class="list-inline-item"><a href="#" class="link-secondary">Документація</a></li>
+                            </ul>
+                        </div>
+                        <div class="col-12 col-lg-auto mt-3 mt-lg-0">
+                            <ul class="list-inline list-inline-dots mb-0">
+                                <li class="list-inline-item">
+                                    RESTORA · Система обліку реставраційних робіт
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </footer>
+            {% endif %}
+        </div>
+    </div>
+    {% endblock %}
+
+    <script src="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0-beta21/dist/js/tabler.min.js"></script>
+    {% load static %}
+    <script src="{% static 'js/restora.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
