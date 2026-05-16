@@ -5,9 +5,11 @@ from django.contrib import messages
 from django.views.generic import CreateView, UpdateView, ListView, DeleteView
 from django.urls import reverse_lazy
 from django.contrib.contenttypes.models import ContentType
+from django.views.decorators.http import require_POST
 
-from core.permissions import ClientRequiredMixin, MasterRequiredMixin
-from core.models import ClientProfile, MasterProfile, PortfolioItem
+from core.permissions import ClientRequiredMixin, MasterRequiredMixin, ManagerRequiredMixin
+from core.models import ClientProfile, MasterProfile, PortfolioItem, AuditLog, User
+from core.audit_utils import log_event
 from .forms import (
     LoginForm, ClientRegisterForm, MasterRegisterForm,
     ClientProfileForm, MasterProfileForm, PortfolioItemForm,
@@ -19,7 +21,14 @@ def login_view(request):
         return redirect('dashboard:dashboard_home')
     form = LoginForm(data=request.POST or None)
     if request.method == 'POST' and form.is_valid():
-        login(request, form.get_user())
+        user = form.get_user()
+        login(request, user)
+        log_event(
+            AuditLog.Event.LOGIN,
+            user,
+            f'Вхід: {user.username}',
+            request,
+        )
         return redirect('dashboard:dashboard_home')
     return render(request, 'accounts/login.html', {'form': form})
 
@@ -76,6 +85,52 @@ def profile_view(request):
         'profile': profile,
         'form': form,
     })
+
+
+class MasterVerificationListView(ManagerRequiredMixin, ListView):
+    """Список майстрів для верифікації (менеджер)."""
+    model = User
+    template_name = 'accounts/master_verification.html'
+    context_object_name = 'masters'
+
+    def get_queryset(self):
+        # Невери іковані спочатку, потім верифіковані
+        return (
+            User.objects
+            .filter(role='master')
+            .select_related('master_profile')
+            .order_by('is_verified', 'date_joined')
+        )
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx['pending_count'] = User.objects.filter(role='master', is_verified=False).count()
+        return ctx
+
+
+@require_POST
+@login_required
+def master_verify(request, pk):
+    """Верифікація або відхилення майстра (тільки менеджер)."""
+    if request.user.role != 'manager':
+        messages.error(request, 'Немає прав.')
+        return redirect('dashboard:dashboard_home')
+
+    master = get_object_or_404(User, pk=pk, role='master')
+    action = request.POST.get('action')
+
+    if action == 'verify':
+        master.is_verified = True
+        master.save()
+        messages.success(request, f'Майстра {master.username} верифіковано.')
+    elif action == 'reject':
+        master.is_verified = False
+        master.save()
+        messages.warning(request, f'Верифікацію майстра {master.username} скасовано.')
+    else:
+        messages.error(request, 'Невідома дія.')
+
+    return redirect('accounts:master_verification')
 
 
 class PortfolioListView(ListView):

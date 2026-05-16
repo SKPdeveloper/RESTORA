@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+{% block title %}В роботі — RESTORA{% endblock %}
+{% block nav_work_active %}active{% endblock %}
+{% block extra_js %}
+<script>
+function doReworkIP(pk) {
+    var c = prompt('Коментар до переробки (необов\'язково):') || '';
+    document.getElementById('rip-c-' + pk).value = c;
+    document.getElementById('rip-' + pk).submit();
+}
+</script>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">В роботі</h2>
+            <div class="text-muted small">Активні реставраційні проекти</div>
+        </div>
+    </div>
+</div>
+
+{% if not orders %}
+<div class="empty-state">
+    <div class="empty-state-icon"><i class="ti ti-tools"></i></div>
+    <h4 class="text-muted">Немає активних робіт</h4>
+    <p class="text-muted">Проекти зі статусом «В роботі» з'являться тут після призначення майстра.</p>
+</div>
+{% endif %}
+
+{% for order in orders %}
+{% with estimate=order.tender.awarded_bid.estimate %}
+<div class="card mb-4">
+    <div class="card-header">
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <div class="flex-fill">
+                <div class="mono small text-muted">{{ order.code }}</div>
+                <div class="fw-600">{{ order.title }}</div>
+                <div class="small text-muted">{{ order.object_address }}</div>
+            </div>
+            {% if order.total_work > 0 %}
+            <div style="min-width: 160px;">
+                <div class="d-flex justify-content-between small mb-1">
+                    <span class="text-muted">Прийнято</span>
+                    <span class="mono">{{ order.accepted_work }} / {{ order.total_work }}</span>
+                </div>
+                <div class="progress" style="height: 4px; border-radius: 0;">
+                    <div class="progress-bar" style="background: var(--copper-500); width: {% widthratio order.accepted_work order.total_work 100 %}%;"></div>
+                </div>
+            </div>
+            {% endif %}
+            {% if order.pending_review > 0 %}
+            <span class="badge" style="background: #E3F2FD; color: #1565C0; border-radius: 0; font-size: 0.75rem;">
+                {{ order.pending_review }} на прийомці
+            </span>
+            {% endif %}
+            <a href="{% url 'orders:order_detail' order.pk %}" class="btn btn-sm btn-outline-accent">Деталі</a>
+        </div>
+    </div>
+
+    {% if estimate.work_items.exists %}
+    <div class="table-responsive">
+        <table class="table table-vcenter card-table mb-0">
+            <thead>
+                <tr>
+                    <th>Робота</th>
+                    <th>Категорія</th>
+                    <th>Од.</th>
+                    <th class="text-end price">Сума</th>
+                    <th>Статус</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for work in estimate.work_items.all %}
+                <tr>
+                    <td>
+                        {{ work.name }}
+                        {% if work.photos.exists %}
+                        <span class="ms-1 small text-muted"><i class="ti ti-camera"></i> {{ work.photos.count }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-muted small">{{ work.category.name }}</td>
+                    <td class="text-muted">{{ work.unit }}</td>
+                    <td class="text-end price">₴{{ work.total_amount|floatformat:2 }}</td>
+                    <td><span class="status-badge status-{{ work.status }}">{{ work.get_status_display }}</span></td>
+                    <td>
+                        <div class="btn-list flex-nowrap">
+                            {% if user.role == 'master' and work.status == 'planned' %}
+                            <form method="post" action="{% url 'estimates:work_item_status' work.pk 'in_progress' %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-sm btn-accent">Розпочати</button></form>
+                            {% elif user.role == 'master' and work.status == 'in_progress' %}
+                            <form method="post" action="{% url 'estimates:work_item_status' work.pk 'done_master' %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-sm btn-warning">Завершено</button></form>
+                            <a href="{% url 'estimates:work_photo_upload' work.pk %}" class="btn btn-sm btn-outline-secondary">Фото</a>
+                            {% elif user.role == 'master' and work.status == 'rework' %}
+                            <div class="small text-danger mb-1">{{ work.rework_comment|default:"Потребує переробки"|truncatechars:50 }}</div>
+                            <form method="post" action="{% url 'estimates:work_item_status' work.pk 'in_progress' %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-sm btn-accent">Відновити</button></form>
+                            {% elif user.role == 'client' and work.status == 'done_master' %}
+                            <form method="post" action="{% url 'estimates:work_item_status' work.pk 'accepted' %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-sm btn-success">Прийняти</button></form>
+                            <form method="post" action="{% url 'estimates:work_item_status' work.pk 'rework' %}" class="d-inline" id="rip-{{ work.pk }}">{% csrf_token %}<input type="hidden" name="comment" id="rip-c-{{ work.pk }}" value=""><button type="button" class="btn btn-sm btn-danger" onclick="doReworkIP({{ work.pk }})">Переробка</button></form>
+                            {% endif %}
+                            {% if user.role == 'manager' and work.status == 'accepted' %}
+                            <form method="post" action="{% url 'payments:pay_tranche' work.pk %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-sm btn-accent">Транш</button></form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    {% if estimate.material_items.exists %}
+    <div class="table-responsive" style="border-top: 1px solid var(--glass-100);">
+        <table class="table table-vcenter card-table mb-0">
+            <thead>
+                <tr>
+                    <th colspan="3" class="small text-muted" style="background: var(--glass-50); color: var(--steel-500) !important; text-transform: uppercase; letter-spacing: 0.06em;">Матеріали</th>
+                    <th class="text-end">Витрачено</th>
+                    <th>Статус</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for mat in estimate.material_items.all %}
+                <tr>
+                    <td>{{ mat.name }}{% if mat.brand %} <span class="text-muted small">/ {{ mat.brand }}</span>{% endif %}</td>
+                    <td class="text-muted small">{{ mat.category.name }}</td>
+                    <td class="text-muted">{{ mat.unit }}</td>
+                    <td class="text-end mono small">{{ mat.quantity_consumed }} / {{ mat.quantity_planned }}</td>
+                    <td><span class="status-badge status-{{ mat.status }}">{{ mat.get_status_display }}</span></td>
+                    <td>
+                        {% if user.role == 'master' %}
+                        <div class="btn-list flex-nowrap">
+                            {% if mat.status == 'planned' %}<form method="post" action="{% url 'estimates:material_item_status' mat.pk 'ordered' %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-secondary">Замовлено</button></form>{% endif %}
+                            {% if mat.status == 'ordered' %}<form method="post" action="{% url 'estimates:material_item_status' mat.pk 'delivered' %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-secondary">Доставлено</button></form>{% endif %}
+                            {% if mat.status == 'delivered' %}<form method="post" action="{% url 'estimates:material_item_status' mat.pk 'in_use' %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-secondary">В роботі</button></form>{% endif %}
+                            {% if mat.status == 'in_use' %}<form method="post" action="{% url 'estimates:material_item_status' mat.pk 'consumed' %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-secondary">Витрачено</button></form>{% endif %}
+                        </div>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+</div>
+{% endwith %}
+{% endfor %}
+{% endblock %}

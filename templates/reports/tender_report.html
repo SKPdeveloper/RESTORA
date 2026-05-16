@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% block title %}Тендерний звіт — RESTORA{% endblock %}
+{% block nav_reports_active %}active{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">Тендерний звіт</h2>
+        </div>
+        <div class="col-auto">
+            <a href="{% url 'reports:report_list' %}" class="btn btn-outline-secondary">
+                Назад до звітів
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="kpi-card">
+            <div class="kpi-label">Всього тендерів</div>
+            <div class="kpi-value">{{ total_tenders }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="kpi-card">
+            <div class="kpi-label">Присуджено</div>
+            <div class="kpi-value">{{ awarded_count }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="kpi-card">
+            <div class="kpi-label">Конверсія</div>
+            <div class="kpi-value">{{ conversion_rate }}%</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="kpi-card">
+            <div class="kpi-label">Середня к-ть заявок</div>
+            <div class="kpi-value">{{ avg_bids }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+            <thead>
+                <tr>
+                    <th>Код</th>
+                    <th>Назва тендеру</th>
+                    <th>Статус</th>
+                    <th>К-ть заявок</th>
+                    <th>Дата відкриття</th>
+                    <th>Дата закриття</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tender in tenders %}
+                <tr>
+                    <td><span class="text-mono">{{ tender.code }}</span></td>
+                    <td>
+                        <a href="{% url 'tenders:tender_detail' pk=tender.pk %}">
+                            {{ tender.title }}
+                        </a>
+                    </td>
+                    <td>
+                        {% if tender.status == 'awarded' %}
+                            <span class="badge bg-success-lt">{{ tender.get_status_display }}</span>
+                        {% elif tender.status == 'open' %}
+                            <span class="badge bg-info-lt">{{ tender.get_status_display }}</span>
+                        {% elif tender.status == 'archived' %}
+                            <span class="badge bg-secondary-lt">{{ tender.get_status_display }}</span>
+                        {% elif tender.status == 'closed_for_bids' %}
+                            <span class="badge bg-warning-lt">{{ tender.get_status_display }}</span>
+                        {% else %}
+                            <span class="badge bg-secondary-lt">{{ tender.get_status_display }}</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ tender.bids_count }}</td>
+                    <td>
+                        {% if tender.bids_open_at %}
+                            {{ tender.bids_open_at|date:"d.m.Y" }}
+                        {% else %}—{% endif %}
+                    </td>
+                    <td>
+                        {% if tender.bids_close_at %}
+                            {{ tender.bids_close_at|date:"d.m.Y" }}
+                        {% else %}—{% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">Тендерів не знайдено.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

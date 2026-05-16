@@ -1,5 +1,14 @@
 {% extends 'base.html' %}
 {% block title %}{{ order.code }} — RESTORA{% endblock %}
+{% block extra_js %}
+<script>
+function doRework(pk) {
+    var c = prompt('Коментар до переробки (необов\'язково):') || '';
+    document.getElementById('rwork-c-' + pk).value = c;
+    document.getElementById('rwork-' + pk).submit();
+}
+</script>
+{% endblock %}
 {% block content %}
 <div class="page-header">
     <div class="row align-items-center">
@@ -10,12 +19,22 @@
         <div class="col-auto ms-auto">
             {% if order.status == 'draft' and user == order.client %}
             <a href="{% url 'orders:order_edit' order.pk %}" class="btn btn-outline-accent btn-sm">Редагувати</a>
-            <a href="{% url 'orders:order_submit' order.pk %}" class="btn btn-accent btn-sm">Подати</a>
+            <form method="post" action="{% url 'orders:order_submit' order.pk %}" class="d-inline">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-accent btn-sm">Подати</button>
+            </form>
             {% endif %}
             {% if user.role == 'manager' and order.status == 'submitted' %}
             <a href="{% url 'tenders:tender_create' order.pk %}" class="btn btn-accent btn-sm">Створити тендер</a>
             {% endif %}
-            {% if user == order.client and order.balance %}
+            {% if user.role == 'manager' and order.status == 'in_progress' %}
+            <form method="post" action="{% url 'orders:order_complete' order.pk %}" class="d-inline"
+                  onsubmit="return confirm('Завершити проєкт та архівувати тендер?')">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-success btn-sm">Завершити проєкт</button>
+            </form>
+            {% endif %}
+            {% if user == order.client and order.status != 'draft' and order.status != 'submitted' and order.status != 'completed' and order.status != 'cancelled' %}
             <a href="{% url 'payments:deposit' order.pk %}" class="btn btn-outline-accent btn-sm">Поповнити баланс</a>
             {% endif %}
         </div>
@@ -73,16 +92,19 @@
                                 <td>
                                     <div class="btn-list">
                                         {% if user.role == 'master' and work.status == 'planned' %}
-                                        <a href="{% url 'estimates:work_item_status' work.pk 'in_progress' %}" class="btn btn-sm btn-accent">Розпочати</a>
+                                        <form method="post" action="{% url 'estimates:work_item_status' work.pk 'in_progress' %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-sm btn-accent">Розпочати</button></form>
                                         {% elif user.role == 'master' and work.status == 'in_progress' %}
-                                        <a href="{% url 'estimates:work_item_status' work.pk 'done_master' %}" class="btn btn-sm btn-warning">Завершено</a>
+                                        <form method="post" action="{% url 'estimates:work_item_status' work.pk 'done_master' %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-sm btn-warning">Завершено</button></form>
                                         <a href="{% url 'estimates:work_photo_upload' work.pk %}" class="btn btn-sm btn-outline-accent">Фото</a>
+                                        {% elif user.role == 'master' and work.status == 'rework' %}
+                                        <div class="small text-danger mb-1">{{ work.rework_comment|default:"Потребує переробки" }}</div>
+                                        <form method="post" action="{% url 'estimates:work_item_status' work.pk 'in_progress' %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-sm btn-accent">Відновити</button></form>
                                         {% elif user.role == 'client' and work.status == 'done_master' %}
-                                        <a href="{% url 'estimates:work_item_status' work.pk 'accepted' %}" class="btn btn-sm btn-success">Прийняти</a>
-                                        <a href="{% url 'estimates:work_item_status' work.pk 'rework' %}" class="btn btn-sm btn-danger">На переробку</a>
+                                        <form method="post" action="{% url 'estimates:work_item_status' work.pk 'accepted' %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-sm btn-success">Прийняти</button></form>
+                                        <form method="post" action="{% url 'estimates:work_item_status' work.pk 'rework' %}" class="d-inline" id="rwork-{{ work.pk }}">{% csrf_token %}<input type="hidden" name="comment" id="rwork-c-{{ work.pk }}" value=""><button type="button" class="btn btn-sm btn-danger" onclick="doRework({{ work.pk }})">На переробку</button></form>
                                         {% endif %}
                                         {% if user.role == 'manager' and work.status == 'accepted' %}
-                                        <a href="{% url 'payments:pay_tranche' work.pk %}" class="btn btn-sm btn-accent">Транш</a>
+                                        <form method="post" action="{% url 'payments:pay_tranche' work.pk %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-sm btn-accent">Транш</button></form>
                                         {% endif %}
                                         <a href="{% url 'documents:work_act_pdf' work.pk %}" target="_blank" class="btn btn-sm btn-outline-secondary">PDF</a>
                                     </div>
@@ -108,10 +130,10 @@
                                 <td>
                                     {% if user.role == 'master' %}
                                     <div class="btn-list">
-                                        <a href="{% url 'estimates:material_item_status' mat.pk 'ordered' %}" class="btn btn-sm btn-outline-secondary">Замовлено</a>
-                                        <a href="{% url 'estimates:material_item_status' mat.pk 'delivered' %}" class="btn btn-sm btn-outline-secondary">Доставлено</a>
-                                        <a href="{% url 'estimates:material_item_status' mat.pk 'in_use' %}" class="btn btn-sm btn-outline-secondary">В роботі</a>
-                                        <a href="{% url 'estimates:material_item_status' mat.pk 'consumed' %}" class="btn btn-sm btn-outline-secondary">Витрачено</a>
+                                        {% if mat.status == 'planned' %}<a href="{% url 'estimates:material_item_status' mat.pk 'ordered' %}" class="btn btn-sm btn-outline-secondary">Замовлено</a>{% endif %}
+                                        {% if mat.status == 'ordered' %}<a href="{% url 'estimates:material_item_status' mat.pk 'delivered' %}" class="btn btn-sm btn-outline-secondary">Доставлено</a>{% endif %}
+                                        {% if mat.status == 'delivered' %}<a href="{% url 'estimates:material_item_status' mat.pk 'in_use' %}" class="btn btn-sm btn-outline-secondary">В роботі</a>{% endif %}
+                                        {% if mat.status == 'in_use' %}<a href="{% url 'estimates:material_item_status' mat.pk 'consumed' %}" class="btn btn-sm btn-outline-secondary">Витрачено</a>{% endif %}
                                     </div>
                                     {% endif %}
                                 </td>
@@ -124,10 +146,21 @@
         </div>
         <div class="card mb-3">
             <div class="card-header">Документи</div>
-            <div class="card-body">
+            <div class="card-body d-flex flex-wrap gap-2">
                 <a href="{% url 'documents:estimate_pdf' order.tender.awarded_bid.pk %}" target="_blank" class="btn btn-outline-accent">
-                    <i class="ti ti-file-type-pdf"></i> Кошторис PDF
+                    <i class="ti ti-file-type-pdf"></i> Кошторис
                 </a>
+                <a href="{% url 'documents:material_spec_pdf' order.tender.awarded_bid.pk %}" target="_blank" class="btn btn-outline-accent">
+                    <i class="ti ti-file-type-pdf"></i> Матеріали
+                </a>
+                <a href="{% url 'documents:contract_pdf' order.tender.awarded_bid.pk %}" target="_blank" class="btn btn-outline-accent">
+                    <i class="ti ti-file-type-pdf"></i> Договір
+                </a>
+                {% if user.role == 'manager' %}
+                <a href="{% url 'documents:final_report_pdf' order.pk %}" target="_blank" class="btn btn-outline-accent">
+                    <i class="ti ti-file-type-pdf"></i> Підсумковий звіт
+                </a>
+                {% endif %}
             </div>
         </div>
         {% endif %}

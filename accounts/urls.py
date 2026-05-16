@@ -13,4 +13,6 @@ urlpatterns = [
     path('portfolio/<int:user_id>/', views.PortfolioListView.as_view(), name='portfolio'),
     path('portfolio/add/', views.PortfolioCreateView.as_view(), name='portfolio_add'),
     path('portfolio/<int:pk>/delete/', views.PortfolioDeleteView.as_view(), name='portfolio_delete'),
+    path('masters/verification/', views.MasterVerificationListView.as_view(), name='master_verification'),
+    path('masters/<int:pk>/verify/', views.master_verify, name='master_verify'),
 ]

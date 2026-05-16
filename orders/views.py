@@ -30,6 +30,17 @@ class OrderCreateView(ClientRequiredMixin, CreateView):
     form_class = OrderForm
     template_name = 'orders/order_form.html'
 
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and request.user.role == 'client':
+            profile = getattr(request.user, 'client_profile', None)
+            if profile is None or not profile.is_profile_complete:
+                messages.warning(
+                    request,
+                    'Будь ласка, заповніть профіль перед створенням замовлення.',
+                )
+                return redirect('accounts:profile')
+        return super().dispatch(request, *args, **kwargs)
+
     def form_valid(self, form):
         order = form.save(commit=False)
         order.client = self.request.user
@@ -66,6 +77,8 @@ class OrderDetailView(LoginRequiredMixin, DetailView):
         user = self.request.user
         if user.role == 'manager':
             return Order.objects.all()
+        if user.role == 'master':
+            return Order.objects.filter(tender__awarded_bid__master=user)
         return Order.objects.filter(client=user)
 
     def get_context_data(self, **kwargs):
@@ -90,6 +103,24 @@ def order_submit(request, pk):
         order.status = Order.Status.SUBMITTED
         order.save()
         messages.success(request, 'Замовлення подано на розгляд.')
+    return redirect('orders:order_detail', pk=pk)
+
+
+@login_required
+def order_complete(request, pk):
+    order = get_object_or_404(Order, pk=pk)
+    if request.user.role != 'manager':
+        messages.error(request, 'Немає прав.')
+        return redirect('orders:order_detail', pk=pk)
+    if order.status != Order.Status.IN_PROGRESS:
+        messages.warning(request, 'Проєкт не знаходиться у виконанні.')
+        return redirect('orders:order_detail', pk=pk)
+    order.status = Order.Status.COMPLETED
+    order.save()
+    if hasattr(order, 'tender') and order.tender.status == Tender.Status.AWARDED:
+        order.tender.status = Tender.Status.ARCHIVED
+        order.tender.save()
+    messages.success(request, 'Проєкт завершено. Тендер архівовано.')
     return redirect('orders:order_detail', pk=pk)
 
 

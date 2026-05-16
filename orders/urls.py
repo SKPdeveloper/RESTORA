@@ -10,5 +10,6 @@ urlpatterns = [
     path('<int:pk>/edit/', views.OrderUpdateView.as_view(), name='order_edit'),
     path('<int:pk>/delete/', views.OrderDeleteView.as_view(), name='order_delete'),
     path('<int:pk>/submit/', views.order_submit, name='order_submit'),
+    path('<int:pk>/complete/', views.order_complete, name='order_complete'),
     path('<int:order_pk>/attachment/', views.OrderAttachmentCreateView.as_view(), name='attachment_add'),
 ]

@@ -8,13 +8,22 @@ class TenderForm(forms.ModelForm):
         model = Tender
         fields = ['title', 'tech_specification', 'evaluation_criteria',
                   'bids_open_at', 'bids_close_at', 'expected_start_date', 'expected_end_date']
+        labels = {
+            'title': 'Назва тендеру',
+            'tech_specification': 'Технічне завдання',
+            'evaluation_criteria': 'Критерії оцінки',
+            'bids_open_at': 'Відкриття прийому заявок',
+            'bids_close_at': 'Закриття прийому заявок',
+            'expected_start_date': 'Очікуваний початок',
+            'expected_end_date': 'Очікуване завершення',
+        }
         widgets = {
             'tech_specification': CKEditor5Widget(config_name='extends'),
             'evaluation_criteria': CKEditor5Widget(config_name='extends'),
-            'bids_open_at': forms.DateTimeInput(attrs={'type': 'datetime-local', 'class': 'form-control'}),
-            'bids_close_at': forms.DateTimeInput(attrs={'type': 'datetime-local', 'class': 'form-control'}),
-            'expected_start_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
-            'expected_end_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'bids_open_at': forms.TextInput(attrs={'class': 'form-control flatpickr-datetime', 'placeholder': 'дд.мм.рррр гг:хх', 'autocomplete': 'off'}),
+            'bids_close_at': forms.TextInput(attrs={'class': 'form-control flatpickr-datetime', 'placeholder': 'дд.мм.рррр гг:хх', 'autocomplete': 'off'}),
+            'expected_start_date': forms.TextInput(attrs={'class': 'form-control flatpickr-date', 'placeholder': 'дд.мм.рррр', 'autocomplete': 'off'}),
+            'expected_end_date': forms.TextInput(attrs={'class': 'form-control flatpickr-date', 'placeholder': 'дд.мм.рррр', 'autocomplete': 'off'}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -36,10 +45,15 @@ class BidForm(forms.ModelForm):
     class Meta:
         model = Bid
         fields = ['cover_letter', 'proposed_start_date', 'proposed_end_date']
+        labels = {
+            'cover_letter': 'Супровідний лист',
+            'proposed_start_date': 'Пропонована дата початку',
+            'proposed_end_date': 'Пропонована дата завершення',
+        }
         widgets = {
             'cover_letter': CKEditor5Widget(config_name='extends'),
-            'proposed_start_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
-            'proposed_end_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'proposed_start_date': forms.TextInput(attrs={'class': 'form-control flatpickr-date', 'placeholder': 'дд.мм.рррр', 'autocomplete': 'off'}),
+            'proposed_end_date': forms.TextInput(attrs={'class': 'form-control flatpickr-date', 'placeholder': 'дд.мм.рррр', 'autocomplete': 'off'}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -53,8 +67,22 @@ class WorkItemForm(forms.ModelForm):
     class Meta:
         model = WorkItem
         fields = ['category', 'name', 'description', 'unit', 'quantity', 'price_per_unit']
+        labels = {
+            'category': 'Категорія',
+            'name': 'Назва роботи',
+            'description': 'Опис',
+            'unit': 'Одиниця виміру',
+            'quantity': 'Кількість',
+            'price_per_unit': 'Ціна за одиницю',
+        }
         widgets = {
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
+            'unit': forms.TextInput(attrs={
+                'class': 'form-control',
+                'list': 'work-units-list',
+                'autocomplete': 'off',
+                'placeholder': 'м², пм, шт, год...',
+            }),
         }
 
     def __init__(self, *args, **kwargs):
@@ -76,8 +104,23 @@ class MaterialItemForm(forms.ModelForm):
     class Meta:
         model = MaterialItem
         fields = ['category', 'name', 'brand', 'technical_spec', 'unit', 'quantity_planned', 'price_per_unit']
+        labels = {
+            'category': 'Категорія',
+            'name': 'Назва матеріалу',
+            'brand': 'Виробник',
+            'technical_spec': 'Технічна специфікація',
+            'unit': 'Одиниця виміру',
+            'quantity_planned': 'Кількість',
+            'price_per_unit': 'Ціна за одиницю',
+        }
         widgets = {
             'technical_spec': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
+            'unit': forms.TextInput(attrs={
+                'class': 'form-control',
+                'list': 'mat-units-list',
+                'autocomplete': 'off',
+                'placeholder': 'кг, л, м², шт, паушально...',
+            }),
         }
 
     def __init__(self, *args, **kwargs):

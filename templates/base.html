@@ -4,12 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}RESTORA{% endblock %}</title>
+    {% load static %}
+    <link rel="icon" type="image/svg+xml" href="{% static 'images/favicon.svg' %}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0-beta21/dist/css/tabler.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0-beta21/dist/css/tabler-flags.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.0.0/dist/tabler-icons.min.css" rel="stylesheet">
-    {% load static %}
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
     <link rel="stylesheet" href="{% static 'css/restora.css' %}">
     {% block extra_css %}{% endblock %}
 </head>
@@ -83,11 +85,25 @@
                             </a>
                         </li>
                         {% endif %}
+                        {% if user.role == 'master' or user.role == 'client' or user.role == 'manager' %}
+                        <li class="nav-item">
+                            <a class="nav-link {% block nav_work_active %}{% endblock %}" href="{% url 'estimates:in_progress' %}">
+                                <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-hammer"></i></span>
+                                <span class="nav-link-title">В роботі</span>
+                            </a>
+                        </li>
+                        {% endif %}
                         {% if user.role == 'manager' %}
                         <li class="nav-item">
                             <a class="nav-link {% block nav_reports_active %}{% endblock %}" href="{% url 'reports:report_list' %}">
                                 <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-chart-bar"></i></span>
                                 <span class="nav-link-title">Звіти</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% block nav_verification_active %}{% endblock %}" href="{% url 'accounts:master_verification' %}">
+                                <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-user-check"></i></span>
+                                <span class="nav-link-title">Верифікація</span>
                             </a>
                         </li>
                         {% endif %}
@@ -171,8 +187,29 @@
     {% endblock %}
 
     <script src="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0-beta21/dist/js/tabler.min.js"></script>
-    {% load static %}
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/uk.js"></script>
     <script src="{% static 'js/restora.js' %}"></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        flatpickr('.flatpickr-date', {
+            locale: 'uk',
+            dateFormat: 'Y-m-d',
+            altInput: true,
+            altFormat: 'd.m.Y',
+            allowInput: false,
+        });
+        flatpickr('.flatpickr-datetime', {
+            locale: 'uk',
+            enableTime: true,
+            dateFormat: 'Y-m-d H:i',
+            altInput: true,
+            altFormat: 'd.m.Y H:i',
+            time_24hr: true,
+            allowInput: false,
+        });
+    });
+    </script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

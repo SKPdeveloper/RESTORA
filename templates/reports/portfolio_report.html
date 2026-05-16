@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}Звіт по портфоліо — RESTORA{% endblock %}
+{% block nav_reports_active %}active{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">Звіт по портфоліо майстрів</h2>
+        </div>
+        <div class="col-auto">
+            <a href="{% url 'reports:report_list' %}" class="btn btn-outline-secondary">
+                Назад до звітів
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="kpi-card">
+            <div class="kpi-label">Майстрів</div>
+            <div class="kpi-value">{{ masters|length }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="kpi-card">
+            <div class="kpi-label">Елементів портфоліо</div>
+            <div class="kpi-value">{{ total_items }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+            <thead>
+                <tr>
+                    <th>Майстер</th>
+                    <th>Повне ім'я</th>
+                    <th>Верифіковано</th>
+                    <th>Профіль заповнено</th>
+                    <th>Елементів портфоліо</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for master in masters %}
+                <tr>
+                    <td>
+                        <div class="fw-semibold">{{ master.username }}</div>
+                        <div class="text-muted small">{{ master.email }}</div>
+                    </td>
+                    <td>
+                        {% if master.master_profile %}
+                            {{ master.master_profile.full_name|default:"—" }}
+                        {% else %}—{% endif %}
+                    </td>
+                    <td>
+                        {% if master.is_verified %}
+                            <span class="badge bg-success-lt">Так</span>
+                        {% else %}
+                            <span class="badge bg-danger-lt">Ні</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if master.master_profile and master.master_profile.is_profile_complete %}
+                            <span class="badge bg-success-lt">Так</span>
+                        {% else %}
+                            <span class="badge bg-warning-lt">Ні</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="fw-semibold">{{ master.portfolio_count }}</span>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="text-center text-muted py-4">Майстрів не знайдено.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

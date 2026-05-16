@@ -1,23 +1,28 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}RESTORA — Облік. Прозорість. Спадщина.{% endblock %}
 {% block body_class %}theme-dark{% endblock %}
 {% block layout %}
-<div class="landing-hero">
+<div class="landing-hero" style="background-image: linear-gradient(rgba(27,27,29,0.68), rgba(27,27,29,0.78)), url('{% static 'images/hero-bg.jpg' %}');">
     <div class="container-xl position-relative">
         <div class="row align-items-center">
             <div class="col-lg-7 py-5">
+                <div class="mb-3" style="color: var(--copper-300); font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; letter-spacing: 0.18em; text-transform: uppercase;">Центр реставраційних послуг</div>
                 <h1 class="display-4 mb-3">Облік. Прозорість. Спадщина.</h1>
                 <div class="copper-line"></div>
                 <p class="lead mb-4">
                     Інформаційна система обліку матеріалів і робіт у проєктах реставрації будівель.
                     Повний цикл: від замовлення до закривних документів.
                 </p>
-                <div class="d-flex gap-3">
+                <div class="d-flex gap-3 flex-wrap">
                     <a href="{% url 'accounts:register_client' %}" class="btn btn-accent btn-lg">
                         <i class="ti ti-building"></i> Замовити реставрацію
                     </a>
                     <a href="{% url 'accounts:register_master' %}" class="btn btn-outline-light btn-lg">
                         <i class="ti ti-hammer"></i> Стати майстром
+                    </a>
+                    <a href="{% url 'accounts:login' %}" class="btn btn-outline-light btn-lg">
+                        <i class="ti ti-login"></i> Увійти
                     </a>
                 </div>
             </div>
@@ -87,7 +92,7 @@
 <footer class="footer" style="background: var(--concrete-900); color: var(--steel-300);">
     <div class="container-xl py-4 text-center">
         <span class="restora-logo" style="font-size: 1rem;">RESTORA</span>
-        <div class="mt-2 small">© 2025 Система обліку реставраційних робіт</div>
+        <div class="mt-2 small">© 2026 Система обліку реставраційних робіт</div>
     </div>
 </footer>
 {% endblock %}

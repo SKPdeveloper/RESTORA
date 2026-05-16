@@ -1,117 +1,558 @@
 {% extends 'base.html' %}
-{% block title %}Заявка {{ bid.pk }} — RESTORA{% endblock %}
+{% block title %}Кошторис — {{ bid.tender.code }} — RESTORA{% endblock %}
+
+{% block extra_css %}
+<style>
+.estimate-section-title {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--steel-400, #718096);
+    margin-bottom: 1rem;
+}
+.estimate-item-card {
+    background: var(--glass-50, #f8f9fa);
+    border: 1px solid var(--glass-100, #e9ecef);
+    padding: 0.75rem 1rem;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+.estimate-item-card .item-name {
+    flex: 1;
+    font-weight: 500;
+}
+.estimate-item-card .item-category {
+    font-size: 0.75rem;
+    color: var(--steel-400, #718096);
+}
+.estimate-item-card .item-formula {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--steel-500, #4a5568);
+    white-space: nowrap;
+}
+.estimate-item-card .item-total {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    color: var(--copper-500, #B87333);
+    white-space: nowrap;
+    min-width: 90px;
+    text-align: right;
+}
+.estimate-item-card .item-delete {
+    flex-shrink: 0;
+    opacity: 0.4;
+    transition: opacity 0.15s;
+}
+.estimate-item-card .item-delete:hover { opacity: 1; }
+.add-item-panel {
+    border: 2px dashed var(--glass-200, #dee2e6);
+    padding: 1.25rem;
+    margin-top: 0.5rem;
+}
+.add-item-panel.show { border-style: solid; border-color: var(--copper-500, #B87333); }
+.total-bar {
+    background: var(--midnight-navy, #1A1F2E);
+    color: #fff;
+    padding: 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    flex-wrap: wrap;
+}
+.total-bar .total-label { font-size: 0.75rem; opacity: 0.6; }
+.total-bar .total-value { font-family: 'JetBrains Mono', monospace; font-size: 1.1rem; font-weight: 600; }
+.total-bar .total-grand { color: var(--copper-400, #c9864a); font-size: 1.3rem; }
+.budget-hint {
+    font-size: 0.78rem;
+    color: var(--steel-400, #718096);
+    padding: 0.5rem 1.5rem;
+    background: var(--glass-50, #f8f9fa);
+    border-bottom: 1px solid var(--glass-100, #e9ecef);
+}
+.calc-preview {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--copper-500, #B87333);
+    font-weight: 600;
+    padding: 0.4rem 0.75rem;
+    background: var(--glass-50, #f8f9fa);
+    border: 1px solid var(--glass-100, #e9ecef);
+    min-width: 120px;
+    text-align: right;
+}
+.tip-box {
+    background: #EFF6FF;
+    border-left: 3px solid #3B82F6;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.8rem;
+    color: #1e40af;
+    margin-bottom: 1rem;
+}
+.field-hint { font-size: 0.75rem; color: var(--steel-400, #718096); margin-top: 0.25rem; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function calcPreview(qtyId, priceId, previewId) {
+    var qty = parseFloat(document.getElementById(qtyId).value) || 0;
+    var price = parseFloat(document.getElementById(priceId).value) || 0;
+    var total = qty * price;
+    document.getElementById(previewId).textContent = '= ₴' + total.toLocaleString('uk-UA', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+}
+</script>
+{% endblock %}
+
 {% block content %}
 <div class="page-header">
     <div class="row align-items-center">
         <div class="col">
-            <h2 class="page-title">Заявка на тендер {{ bid.tender.code }}</h2>
+            <div class="text-muted mono small mb-1">{{ bid.tender.code }}</div>
+            <h2 class="page-title mb-0">{{ bid.tender.title }}</h2>
+            <div class="small text-muted mt-1">{{ bid.tender.order.object_address }}</div>
         </div>
-        <div class="col-auto ms-auto">
+        <div class="col-auto ms-auto d-flex gap-2 flex-wrap">
             {% if bid.status == 'draft' and user == bid.master %}
-            <a href="{% url 'tenders:bid_submit' bid.pk %}" class="btn btn-accent btn-sm">Подати заявку</a>
+            <form method="post" action="{% url 'tenders:bid_submit' bid.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-accent"
+                    {% if not work_items %}disabled title="Додайте хоча б одну роботу"{% endif %}>
+                    Подати заявку
+                </button>
+            </form>
+            {% endif %}
+            {% if user == bid.master and bid.tender.status == 'open' and bid.status != 'withdrawn' %}
+            <form method="post" action="{% url 'tenders:bid_withdraw' bid.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-danger"
+                    onclick="return confirm('Відкликати заявку? Всі дані буде збережено.')">
+                    Відкликати
+                </button>
+            </form>
             {% endif %}
         </div>
     </div>
 </div>
-<div class="row">
-    <div class="col-lg-8">
-        <div class="card mb-3">
-            <div class="card-header">Кошторис — Роботи</div>
-            <div class="table-responsive">
-                <table class="table table-vcenter card-table">
-                    <thead>
-                        <tr><th>Категорія</th><th>Назва</th><th>Од.</th><th>Кільк.</th><th>Ціна</th><th>Сума</th></tr>
-                    </thead>
-                    <tbody>
-                        {% for item in work_items %}
-                        <tr>
-                            <td class="small">{{ item.category.name }}</td>
-                            <td>{{ item.name }}</td>
-                            <td>{{ item.unit }}</td>
-                            <td class="mono">{{ item.quantity }}</td>
-                            <td class="mono price">₴{{ item.price_per_unit|floatformat:2 }}</td>
-                            <td class="mono price">₴{{ item.total_amount|floatformat:2 }}</td>
-                        </tr>
-                        {% endfor %}
-                        <tr class="fw-bold">
-                            <td colspan="5" class="text-end">Всього по роботах:</td>
-                            <td class="mono price">₴{{ total_works|floatformat:2 }}</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-            {% if bid.status == 'draft' and user == bid.master %}
-            <div class="card-footer">
-                <form method="post" action="{% url 'tenders:work_item_add' bid.pk %}" class="row g-2">
-                    {% csrf_token %}
-                    <div class="col-md-3">{{ work_form.category }}</div>
-                    <div class="col-md-3">{{ work_form.name }}</div>
-                    <div class="col-md-1">{{ work_form.unit }}</div>
-                    <div class="col-md-2">{{ work_form.quantity }}</div>
-                    <div class="col-md-2">{{ work_form.price_per_unit }}</div>
-                    <div class="col-md-1"><button type="submit" class="btn btn-sm btn-accent w-100">+</button></div>
-                </form>
-            </div>
-            {% endif %}
-        </div>
-        <div class="card">
-            <div class="card-header">Кошторис — Матеріали</div>
-            <div class="table-responsive">
-                <table class="table table-vcenter card-table">
-                    <thead>
-                        <tr><th>Категорія</th><th>Назва</th><th>Од.</th><th>Кільк.</th><th>Ціна</th><th>Сума</th></tr>
-                    </thead>
-                    <tbody>
-                        {% for item in material_items %}
-                        <tr>
-                            <td class="small">{{ item.category.name }}</td>
-                            <td>{{ item.name }}</td>
-                            <td>{{ item.unit }}</td>
-                            <td class="mono">{{ item.quantity_planned }}</td>
-                            <td class="mono price">₴{{ item.price_per_unit|floatformat:2 }}</td>
-                            <td class="mono price">₴{{ item.total_amount|floatformat:2 }}</td>
-                        </tr>
-                        {% endfor %}
-                        <tr class="fw-bold">
-                            <td colspan="5" class="text-end">Всього по матеріалах:</td>
-                            <td class="mono price">₴{{ total_materials|floatformat:2 }}</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-            {% if bid.status == 'draft' and user == bid.master %}
-            <div class="card-footer">
-                <form method="post" action="{% url 'tenders:material_item_add' bid.pk %}" class="row g-2">
-                    {% csrf_token %}
-                    <div class="col-md-3">{{ material_form.category }}</div>
-                    <div class="col-md-3">{{ material_form.name }}</div>
-                    <div class="col-md-1">{{ material_form.unit }}</div>
-                    <div class="col-md-2">{{ material_form.quantity_planned }}</div>
-                    <div class="col-md-2">{{ material_form.price_per_unit }}</div>
-                    <div class="col-md-1"><button type="submit" class="btn btn-sm btn-accent w-100">+</button></div>
-                </form>
-            </div>
-            {% endif %}
-        </div>
+
+{# ── Підсумкова панель ──────────────────────────────────────────── #}
+<div class="total-bar mb-0">
+    <div>
+        <div class="total-label">Роботи</div>
+        <div class="total-value">₴{{ total_works|floatformat:2 }}</div>
     </div>
+    <div class="text-muted small">+</div>
+    <div>
+        <div class="total-label">Матеріали</div>
+        <div class="total-value">₴{{ total_materials|floatformat:2 }}</div>
+    </div>
+    <div class="text-muted small">+</div>
+    <div>
+        <div class="total-label">Резерв {{ bid.reserve_percent }}%</div>
+        <div class="total-value">₴{{ reserve_amount|floatformat:2 }}</div>
+    </div>
+    <div class="text-muted small">+</div>
+    <div>
+        <div class="total-label">Інфляція {{ bid.inflation_percent }}%</div>
+        <div class="total-value">₴{{ inflation_amount|floatformat:2 }}</div>
+    </div>
+    <div class="text-muted small">=</div>
+    <div>
+        <div class="total-label">Ваша пропозиція</div>
+        <div class="total-value total-grand">₴{{ total|floatformat:2 }}</div>
+    </div>
+    <div class="ms-auto">
+        <span class="badge {% if bid.status == 'draft' %}bg-secondary{% elif bid.status == 'submitted' %}bg-info{% elif bid.status == 'accepted' %}bg-success{% else %}bg-danger{% endif %} fs-6">
+            {{ bid.get_status_display }}
+        </span>
+    </div>
+</div>
+{% if budget_min or budget_max %}
+<div class="budget-hint">
+    <i class="ti ti-info-circle me-1"></i>
+    Орієнтовний бюджет замовника:
+    {% if budget_min %}від ₴{{ budget_min|floatformat:0 }}{% endif %}
+    {% if budget_max %}до ₴{{ budget_max|floatformat:0 }}{% endif %}
+    — орієнтуйтесь на цей діапазон при складанні кошторису
+</div>
+{% endif %}
+
+<div class="row mt-3">
+    <div class="col-lg-8">
+
+        {# ══════════════════════════════════════════════════════════ #}
+        {# СЕКЦІЯ 1 — РОБОТИ                                         #}
+        {# ══════════════════════════════════════════════════════════ #}
+        <div class="card mb-3">
+            <div class="card-body pb-2">
+                <div class="estimate-section-title">Розділ 1 — Що ви будете робити?</div>
+                <div class="tip-box">
+                    Перелічіть кожен вид роботи окремо. Наприклад: знеструмлення, демонтаж, шпаклювання, фарбування, монтаж.
+                    Для кожної роботи вкажіть кількість і свою ціну.
+                </div>
+
+                {# Список доданих робіт #}
+                {% for item in work_items %}
+                <div class="estimate-item-card">
+                    <div class="flex-fill">
+                        <div class="item-name">{{ item.name }}</div>
+                        <div class="item-category">{{ item.category.name }}</div>
+                    </div>
+                    <div class="item-formula text-muted small">
+                        {{ item.quantity }} {{ item.unit }} × ₴{{ item.price_per_unit|floatformat:2 }}
+                    </div>
+                    <div class="item-total">₴{{ item.total_amount|floatformat:2 }}</div>
+                    {% if bid.status == 'draft' and user == bid.master %}
+                    <div class="item-delete">
+                        <form method="post" action="{% url 'tenders:work_item_delete' item.pk %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-ghost-danger p-1" title="Видалити">
+                                <i class="ti ti-x"></i>
+                            </button>
+                        </form>
+                    </div>
+                    {% endif %}
+                </div>
+                {% empty %}
+                <div class="text-muted small py-2">
+                    <i class="ti ti-hammer me-1"></i> Робіт ще не додано — натисніть кнопку нижче
+                </div>
+                {% endfor %}
+            </div>
+
+            {# Форма додавання роботи #}
+            {% if bid.status == 'draft' and user == bid.master %}
+            <div class="card-footer p-0">
+                <button class="btn btn-ghost-secondary w-100 py-2" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#addWorkForm" aria-expanded="false">
+                    <i class="ti ti-plus me-1"></i> Додати роботу
+                </button>
+                <div class="collapse" id="addWorkForm">
+                    <div class="add-item-panel">
+                        <form method="post" action="{% url 'tenders:work_item_add' bid.pk %}">
+                            {% csrf_token %}
+                            <div class="row g-2">
+                                <div class="col-md-4">
+                                    <label class="form-label fw-500">Категорія роботи</label>
+                                    {{ work_form.category }}
+                                    <div class="field-hint">Наприклад: Оздоблювальні роботи</div>
+                                </div>
+                                <div class="col-md-8">
+                                    <label class="form-label fw-500">Назва роботи</label>
+                                    {{ work_form.name }}
+                                    <div class="field-hint">Наприклад: Шпаклювання стін, Фарбування стелі</div>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-500">Одиниця виміру</label>
+                                    {{ work_form.unit }}
+                                    <div class="field-hint">м², пм, шт, год</div>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-500">Кількість</label>
+                                    <input type="number" name="w-quantity" id="w-qty" step="0.01" min="0"
+                                        class="form-control"
+                                        oninput="calcPreview('w-qty','w-price','work-preview')"
+                                        placeholder="0">
+                                    <div class="field-hint">Скільки одиниць</div>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-500">Ціна за 1 одиницю, ₴</label>
+                                    <input type="number" name="w-price_per_unit" id="w-price" step="0.01" min="0"
+                                        class="form-control"
+                                        oninput="calcPreview('w-qty','w-price','work-preview')"
+                                        placeholder="0.00">
+                                    <div class="field-hint">Ваша ціна праці</div>
+                                </div>
+                                <div class="col-md-3 d-flex flex-column justify-content-end">
+                                    <label class="form-label fw-500">Сума</label>
+                                    <div class="calc-preview" id="work-preview">= ₴0.00</div>
+                                </div>
+                            </div>
+                            <div class="mt-3 d-flex gap-2">
+                                <button type="submit" class="btn btn-accent">Додати роботу</button>
+                                <button type="button" class="btn btn-ghost-secondary"
+                                    data-bs-toggle="collapse" data-bs-target="#addWorkForm">Скасувати</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        {# ══════════════════════════════════════════════════════════ #}
+        {# СЕКЦІЯ 2 — МАТЕРІАЛИ                                       #}
+        {# ══════════════════════════════════════════════════════════ #}
+        <div class="card mb-3">
+            <div class="card-body pb-2">
+                <div class="estimate-section-title">Розділ 2 — Що потрібно купити?</div>
+                <div class="tip-box">
+                    Вкажіть матеріали, які потрібні для роботи і які замовник має закупити або компенсувати.
+                    Наприклад: фарба, ґрунтовка, штукатурка, кріплення.
+                </div>
+
+                {% for item in material_items %}
+                <div class="estimate-item-card">
+                    <div class="flex-fill">
+                        <div class="item-name">
+                            {{ item.name }}
+                            {% if item.brand %}<span class="text-muted small"> / {{ item.brand }}</span>{% endif %}
+                        </div>
+                        <div class="item-category">{{ item.category.name }}</div>
+                    </div>
+                    <div class="item-formula text-muted small">
+                        {{ item.quantity_planned }} {{ item.unit }} × ₴{{ item.price_per_unit|floatformat:2 }}
+                    </div>
+                    <div class="item-total">₴{{ item.total_amount|floatformat:2 }}</div>
+                    {% if bid.status == 'draft' and user == bid.master %}
+                    <div class="item-delete">
+                        <form method="post" action="{% url 'tenders:material_item_delete' item.pk %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-ghost-danger p-1" title="Видалити">
+                                <i class="ti ti-x"></i>
+                            </button>
+                        </form>
+                    </div>
+                    {% endif %}
+                </div>
+                {% empty %}
+                <div class="text-muted small py-2">
+                    <i class="ti ti-package me-1"></i> Матеріали ще не додано
+                </div>
+                {% endfor %}
+            </div>
+
+            {% if bid.status == 'draft' and user == bid.master %}
+            <div class="card-footer p-0">
+                <button class="btn btn-ghost-secondary w-100 py-2" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#addMatForm" aria-expanded="false">
+                    <i class="ti ti-plus me-1"></i> Додати матеріал
+                </button>
+                <div class="collapse" id="addMatForm">
+                    <div class="add-item-panel">
+                        <form method="post" action="{% url 'tenders:material_item_add' bid.pk %}">
+                            {% csrf_token %}
+                            <div class="row g-2">
+                                <div class="col-md-4">
+                                    <label class="form-label fw-500">Категорія матеріалу</label>
+                                    {{ material_form.category }}
+                                    <div class="field-hint">Наприклад: Лакофарбові матеріали</div>
+                                </div>
+                                <div class="col-md-5">
+                                    <label class="form-label fw-500">Назва матеріалу</label>
+                                    {{ material_form.name }}
+                                    <div class="field-hint">Наприклад: Фарба акрилова біла матова</div>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-500">Виробник / марка</label>
+                                    {{ material_form.brand }}
+                                    <div class="field-hint">Необов'язково</div>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-500">Одиниця виміру</label>
+                                    {{ material_form.unit }}
+                                    <div class="field-hint">кг, л, м², шт, рулон</div>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-500">Кількість</label>
+                                    <input type="number" name="m-quantity_planned" id="m-qty" step="0.01" min="0"
+                                        class="form-control"
+                                        oninput="calcPreview('m-qty','m-price','mat-preview')"
+                                        placeholder="0">
+                                    <div class="field-hint">Скільки одиниць</div>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-500">Ціна за 1 одиницю, ₴</label>
+                                    <input type="number" name="m-price_per_unit" id="m-price" step="0.01" min="0"
+                                        class="form-control"
+                                        oninput="calcPreview('m-qty','m-price','mat-preview')"
+                                        placeholder="0.00">
+                                    <div class="field-hint">Ринкова ціна</div>
+                                </div>
+                                <div class="col-md-3 d-flex flex-column justify-content-end">
+                                    <label class="form-label fw-500">Сума</label>
+                                    <div class="calc-preview" id="mat-preview">= ₴0.00</div>
+                                </div>
+                            </div>
+                            <div class="mt-3 d-flex gap-2">
+                                <button type="submit" class="btn btn-accent">Додати матеріал</button>
+                                <button type="button" class="btn btn-ghost-secondary"
+                                    data-bs-toggle="collapse" data-bs-target="#addMatForm">Скасувати</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        {# ══════════════════════════════════════════════════════════ #}
+        {# СЕКЦІЯ 3 — БУФЕРИ                                          #}
+        {# ══════════════════════════════════════════════════════════ #}
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="estimate-section-title">Розділ 3 — Захист суми</div>
+                <div class="tip-box" style="border-color: #D97706; background: #FFFBEB; color: #92400E;">
+                    <strong>Досвідчений прораб завжди закладає запас.</strong> Резерв покриває транспорт, зношення інструменту
+                    і форс-мажори. Інфляційна надбавка захищає вас від здорожчання матеріалів між підписанням і закупівлею.
+                    Ці суми прозоро відображаються в кошторисі.
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div style="border: 1px solid var(--glass-100); padding: 1rem;">
+                            <div class="fw-600 mb-1">Резерв на непередбачені витрати</div>
+                            <div class="text-muted small mb-2">
+                                Транспорт, амортизація, форс-мажор — нараховується на суму робіт
+                            </div>
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <div class="mono" style="font-size:1.1rem; color: var(--copper-500);">
+                                    {{ bid.reserve_percent }}% від робіт = ₴{{ reserve_amount|floatformat:2 }}
+                                </div>
+                            </div>
+                            {% if bid.status == 'draft' and user == bid.master %}
+                            <form method="post" action="{% url 'tenders:bid_update_reserves' bid.pk %}" class="d-flex gap-2 mt-2">
+                                {% csrf_token %}
+                                <input type="hidden" name="inflation_percent" value="{{ bid.inflation_percent }}">
+                                <input type="number" name="reserve_percent" value="{{ bid.reserve_percent }}"
+                                    min="0" max="100" step="0.5" class="form-control form-control-sm"
+                                    style="max-width: 80px;">
+                                <span class="align-self-center text-muted">%</span>
+                                <button type="submit" class="btn btn-sm btn-outline-accent">Оновити</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div style="border: 1px solid var(--glass-100); padding: 1rem;">
+                            <div class="fw-600 mb-1">Інфляційна надбавка на матеріали</div>
+                            <div class="text-muted small mb-2">
+                                Матеріали дорожчають — нараховується на суму матеріалів
+                            </div>
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <div class="mono" style="font-size:1.1rem; color: var(--copper-500);">
+                                    {{ bid.inflation_percent }}% від матеріалів = ₴{{ inflation_amount|floatformat:2 }}
+                                </div>
+                            </div>
+                            {% if bid.status == 'draft' and user == bid.master %}
+                            <form method="post" action="{% url 'tenders:bid_update_reserves' bid.pk %}" class="d-flex gap-2 mt-2">
+                                {% csrf_token %}
+                                <input type="hidden" name="reserve_percent" value="{{ bid.reserve_percent }}">
+                                <input type="number" name="inflation_percent" value="{{ bid.inflation_percent }}"
+                                    min="0" max="100" step="0.5" class="form-control form-control-sm"
+                                    style="max-width: 80px;">
+                                <span class="align-self-center text-muted">%</span>
+                                <button type="submit" class="btn btn-sm btn-outline-accent">Оновити</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>{# /col-lg-8 #}
+
+    {# ── Права колонка — підсумок і статус ── #}
     <div class="col-lg-4">
         <div class="card mb-3">
-            <div class="card-header">Підсумок</div>
+            <div class="card-header">Підсумок заявки</div>
             <div class="card-body">
-                <div class="d-flex justify-content-between mb-2"><span>Роботи:</span><span class="price">₴{{ total_works|floatformat:2 }}</span></div>
-                <div class="d-flex justify-content-between mb-2"><span>Матеріали:</span><span class="price">₴{{ total_materials|floatformat:2 }}</span></div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Роботи</span>
+                    <span class="price mono">₴{{ total_works|floatformat:2 }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Матеріали</span>
+                    <span class="price mono">₴{{ total_materials|floatformat:2 }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2 small">
+                    <span class="text-muted">Резерв ({{ bid.reserve_percent }}%)</span>
+                    <span class="mono text-muted">+₴{{ reserve_amount|floatformat:2 }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2 small">
+                    <span class="text-muted">Інфляція матеріалів ({{ bid.inflation_percent }}%)</span>
+                    <span class="mono text-muted">+₴{{ inflation_amount|floatformat:2 }}</span>
+                </div>
                 <hr>
-                <div class="d-flex justify-content-between fw-bold"><span>Загалом:</span><span class="price">₴{{ bid.total_amount|floatformat:2 }}</span></div>
+                <div class="d-flex justify-content-between fw-bold">
+                    <span>Ваша пропозиція</span>
+                    <span class="price mono" style="color: var(--copper-500);">₴{{ total|floatformat:2 }}</span>
+                </div>
+                {% if budget_min or budget_max %}
+                <hr>
+                <div class="text-muted small">
+                    <div class="mb-1">Бюджет замовника:</div>
+                    {% if budget_min %}<div>від ₴{{ budget_min|floatformat:0 }}</div>{% endif %}
+                    {% if budget_max %}<div>до ₴{{ budget_max|floatformat:0 }}</div>{% endif %}
+                </div>
+                {% endif %}
             </div>
         </div>
-        <div class="card">
+
+        <div class="card mb-3">
             <div class="card-header">Інформація</div>
             <div class="card-body">
-                <div class="mb-2">Статус: <span class="status-badge status-{{ bid.status }}">{{ bid.get_status_display }}</span></div>
-                <div class="mb-2">Старт: {{ bid.proposed_start_date }}</div>
-                <div class="mb-2">Завершення: {{ bid.proposed_end_date }}</div>
+                <div class="mb-2">
+                    Статус:
+                    <span class="status-badge status-{{ bid.status }}">{{ bid.get_status_display }}</span>
+                </div>
+                <div class="mb-2 small text-muted">Тендер: {{ bid.tender.code }}</div>
+                {% if bid.proposed_start_date %}
+                <div class="mb-2 small">Початок робіт: <span class="mono">{{ bid.proposed_start_date }}</span></div>
+                {% endif %}
+                {% if bid.proposed_end_date %}
+                <div class="mb-2 small">Завершення: <span class="mono">{{ bid.proposed_end_date }}</span></div>
+                {% endif %}
             </div>
         </div>
+
+        {% if bid.status == 'draft' and user == bid.master %}
+        <div class="card">
+            <div class="card-body">
+                <div class="estimate-section-title mb-2">Готово заповнювати?</div>
+                <p class="text-muted small mb-3">
+                    Перевірте всі позиції і натисніть «Подати заявку» вгорі сторінки.
+                    Після подачі редагування буде недоступне.
+                </p>
+                {% if not work_items %}
+                <div class="alert alert-warning py-2 small mb-0">
+                    <i class="ti ti-alert-triangle me-1"></i>
+                    Додайте хоча б одну роботу перед подачею
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
     </div>
 </div>
+
+{# datalist для одиниць виміру — підтягується при введенні в поля unit #}
+<datalist id="work-units-list">
+    <option value="м²">
+    <option value="пм">
+    <option value="м³">
+    <option value="шт">
+    <option value="год">
+    <option value="зміна">
+    <option value="комплект">
+    <option value="паушально">
+</datalist>
+<datalist id="mat-units-list">
+    <option value="кг">
+    <option value="т">
+    <option value="л">
+    <option value="м²">
+    <option value="пм">
+    <option value="м³">
+    <option value="шт">
+    <option value="рулон">
+    <option value="мішок">
+    <option value="упаковка">
+    <option value="паушально">
+</datalist>
 {% endblock %}

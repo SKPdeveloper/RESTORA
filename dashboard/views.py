@@ -2,6 +2,7 @@ from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Sum, Q
 from core.models import Order, Tender, Bid, WorkItem, Payment, ProjectBalance
+from decimal import Decimal
 
 
 def landing_view(request):
@@ -28,7 +29,16 @@ def _client_dashboard(request, user):
     tender_orders = orders.filter(status='in_tender')
     completed_orders = orders.filter(status='completed')
 
-    total_balance = sum(o.balance.available for o in orders if hasattr(o, 'balance'))
+    balance_agg = ProjectBalance.objects.filter(order__client=user).aggregate(
+        dep=Sum('deposited'),
+        out=Sum('paid_out'),
+        held=Sum('held'),
+    )
+    total_balance = (
+        (balance_agg['dep'] or Decimal('0'))
+        - (balance_agg['out'] or Decimal('0'))
+        - (balance_agg['held'] or Decimal('0'))
+    )
 
     context = {
         'orders': orders[:6],
@@ -65,7 +75,7 @@ def _master_dashboard(request, user):
 def _manager_dashboard(request, user):
     active_tenders = Tender.objects.filter(status__in=['open', 'closed', 'review']).count()
     pending_masters = user.__class__.objects.filter(role='master', is_verified=False).count()
-    awaiting_award = Tender.objects.filter(status='review').count()
+    awaiting_award = Tender.objects.filter(status__in=['closed', 'review']).count()
     in_progress = Order.objects.filter(status='in_progress').count()
     problematic = Order.objects.filter(status='in_progress').count()
 

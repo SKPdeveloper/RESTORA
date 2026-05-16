@@ -8,9 +8,20 @@ class OrderForm(forms.ModelForm):
         model = Order
         fields = ['title', 'description', 'object_address', 'object_built_year',
                   'heritage_category', 'object_area_sqm', 'budget_min', 'budget_max', 'deadline']
+        labels = {
+            'title': 'Назва замовлення',
+            'description': 'Опис',
+            'object_address': "Адреса об'єкта",
+            'object_built_year': 'Рік побудови',
+            'heritage_category': "Категорія пам'ятки",
+            'object_area_sqm': 'Площа (кв.м)',
+            'budget_min': 'Мінімальний бюджет',
+            'budget_max': 'Максимальний бюджет',
+            'deadline': 'Дата завершення',
+        }
         widgets = {
             'description': CKEditor5Widget(config_name='extends'),
-            'deadline': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'deadline': forms.TextInput(attrs={'class': 'form-control flatpickr-date', 'placeholder': 'дд.мм.рррр', 'autocomplete': 'off'}),
             'budget_min': forms.NumberInput(attrs={'class': 'form-control'}),
             'budget_max': forms.NumberInput(attrs={'class': 'form-control'}),
             'object_built_year': forms.NumberInput(attrs={'class': 'form-control'}),
@@ -37,6 +48,10 @@ class OrderAttachmentForm(forms.ModelForm):
     class Meta:
         model = OrderAttachment
         fields = ['file', 'caption']
+        labels = {
+            'file': 'Файл',
+            'caption': 'Підпис',
+        }
         widgets = {
             'caption': forms.TextInput(attrs={'class': 'form-control'}),
             'file': forms.FileInput(attrs={'class': 'form-control'}),

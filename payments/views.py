@@ -6,12 +6,13 @@ from django.contrib import messages
 from django.views.generic import ListView, CreateView
 from django.db import transaction
 from django.db.models import Q
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 import uuid
 import random
 
-from core.models import Order, Payment, ProjectBalance, WorkItem
+from core.models import Order, Payment, ProjectBalance, WorkItem, AuditLog
 from core.permissions import ClientRequiredMixin, ManagerRequiredMixin
+from core.audit_utils import log_event
 
 
 class PaymentListView(LoginRequiredMixin, ListView):
@@ -28,6 +29,7 @@ class PaymentListView(LoginRequiredMixin, ListView):
 
 
 @login_required
+@transaction.atomic
 def deposit_view(request, order_pk):
     order = get_object_or_404(Order, pk=order_pk)
     if request.user != order.client and request.user.role != 'manager':
@@ -35,45 +37,49 @@ def deposit_view(request, order_pk):
         return redirect('orders:order_detail', pk=order_pk)
 
     if request.method == 'POST':
-        amount = request.POST.get('amount')
-        if amount:
-            try:
-                amount = Decimal(amount)
-                payment = Payment.objects.create(
-                    payment_type=Payment.Type.DEPOSIT,
-                    code=f'PAY-{Payment.objects.count()+1:05d}',
-                    from_user=order.client,
-                    order=order,
-                    amount=amount,
-                    description=f'Поповнення балансу проєкту {order.code}',
-                )
-                # simulate processing
-                payment.status = Payment.Status.PROCESSING
-                payment.simulated_transaction_id = uuid.uuid4().hex
-                payment.save()
-                if random.random() < 0.05:
-                    payment.status = Payment.Status.FAILED
-                    payment.metadata = {'error': 'Simulated gateway timeout'}
-                else:
-                    payment.status = Payment.Status.COMPLETED
-                    from django.utils import timezone
-                    payment.completed_at = timezone.now()
-                    balance, _ = ProjectBalance.objects.get_or_create(order=order)
-                    balance.deposited += amount
-                    balance.save()
-                payment.save()
-                if payment.status == Payment.Status.COMPLETED:
-                    messages.success(request, f'Платіж {payment.code} виконано.')
-                else:
-                    messages.error(request, f'Платіж {payment.code} відхилено (симуляція).')
-            except Exception as e:
-                messages.error(request, str(e))
+        amount_raw = request.POST.get('amount', '').strip().replace(',', '.')
+        try:
+            amount = Decimal(amount_raw)
+        except InvalidOperation:
+            messages.error(request, 'Некоректна сума.')
+            return render(request, 'payments/deposit.html', {'order': order})
+        if amount <= 0:
+            messages.error(request, 'Сума повинна бути більше нуля.')
+            return render(request, 'payments/deposit.html', {'order': order})
+
+        payment = Payment.objects.create(
+            payment_type=Payment.Type.DEPOSIT,
+            code=f'PAY-{Payment.objects.count()+1:05d}',
+            from_user=order.client,
+            order=order,
+            amount=amount,
+            description=f'Поповнення балансу проєкту {order.code}',
+        )
+        payment.status = Payment.Status.PROCESSING
+        payment.simulated_transaction_id = uuid.uuid4().hex
+        payment.save()
+        if random.random() < 0.05:
+            payment.status = Payment.Status.FAILED
+            payment.metadata = {'error': 'Simulated gateway timeout'}
+        else:
+            payment.status = Payment.Status.COMPLETED
+            from django.utils import timezone
+            payment.completed_at = timezone.now()
+            balance, _ = ProjectBalance.objects.get_or_create(order=order)
+            balance.deposited += amount
+            balance.save()
+        payment.save()
+        if payment.status == Payment.Status.COMPLETED:
+            messages.success(request, f'Платіж {payment.code} виконано.')
+        else:
+            messages.error(request, f'Платіж {payment.code} відхилено (симуляція).')
         return redirect('orders:order_detail', pk=order_pk)
 
     return render(request, 'payments/deposit.html', {'order': order})
 
 
 @login_required
+@transaction.atomic
 def pay_tranche_view(request, work_pk):
     work_item = get_object_or_404(WorkItem, pk=work_pk)
     order = work_item.estimate.bid.tender.order
@@ -112,6 +118,17 @@ def pay_tranche_view(request, work_pk):
         balance.save()
     payment.save()
     if payment.status == Payment.Status.COMPLETED:
+        log_event(
+            AuditLog.Event.PAYMENT_COMPLETED,
+            request.user,
+            f'Транш {payment.code} виплачено майстру {work_item.estimate.bid.master.username}',
+            request,
+            payment_id=payment.pk,
+            payment_code=payment.code,
+            work_item_id=work_item.pk,
+            order_id=order.pk,
+            amount=str(payment.amount),
+        )
         messages.success(request, f'Транш {payment.code} виплачено.')
     else:
         messages.error(request, f'Транш {payment.code} відхилено (симуляція).')

@@ -32,6 +32,13 @@ class ClientRegisterForm(UserCreationForm):
         for field in self.fields:
             if hasattr(self.fields[field], 'widget') and isinstance(self.fields[field].widget, (forms.TextInput, forms.PasswordInput)):
                 self.fields[field].widget.attrs.setdefault('class', 'form-control')
+        self.fields['username'].label = "Ім'я користувача"
+        self.fields['email'].label = 'Email'
+        self.fields['password1'].label = 'Пароль'
+        self.fields['password1'].help_text = ''
+        self.fields['password2'].label = 'Підтвердження пароля'
+        self.fields['password2'].help_text = ''
+        self.fields['entity_type'].label = 'Тип особи'
 
     def save(self, commit=True):
         user = super().save(commit=False)
@@ -67,6 +74,15 @@ class MasterRegisterForm(UserCreationForm):
         for field in self.fields:
             if hasattr(self.fields[field], 'widget') and isinstance(self.fields[field].widget, (forms.TextInput, forms.PasswordInput)):
                 self.fields[field].widget.attrs.setdefault('class', 'form-control')
+        self.fields['username'].label = "Ім'я користувача"
+        self.fields['email'].label = 'Email'
+        self.fields['full_name'].label = "Повне ім'я / назва"
+        self.fields['legal_status'].label = 'Правовий статус'
+        self.fields['specializations'].label = 'Спеціалізації'
+        self.fields['password1'].label = 'Пароль'
+        self.fields['password1'].help_text = ''
+        self.fields['password2'].label = 'Підтвердження пароля'
+        self.fields['password2'].help_text = ''
 
     def save(self, commit=True):
         user = super().save(commit=False)
@@ -88,6 +104,20 @@ class ClientProfileForm(forms.ModelForm):
         fields = ['entity_type', 'full_name', 'passport_series', 'passport_number', 'inn',
                   'company_name', 'edrpou', 'legal_address', 'director_name',
                   'contact_email', 'contact_phone', 'bio']
+        labels = {
+            'entity_type': 'Тип особи',
+            'full_name': 'Повне ім\'я',
+            'passport_series': 'Серія паспорта',
+            'passport_number': 'Номер паспорта',
+            'inn': 'ІПН',
+            'company_name': 'Назва компанії',
+            'edrpou': 'ЄДРПОУ',
+            'legal_address': 'Юридична адреса',
+            'director_name': 'ПІБ директора',
+            'contact_email': 'Контактний Email',
+            'contact_phone': 'Контактний телефон',
+            'bio': '',
+        }
         widgets = {
             'bio': forms.HiddenInput(),
         }
@@ -104,12 +134,24 @@ class MasterProfileForm(forms.ModelForm):
         queryset=Specialization.objects.all(),
         widget=forms.CheckboxSelectMultiple,
         required=False,
+        label='Спеціалізації',
     )
 
     class Meta:
         model = MasterProfile
         fields = ['full_name', 'inn', 'legal_status', 'company_name', 'edrpou',
                   'years_experience', 'bio', 'contact_phone', 'region', 'specializations']
+        labels = {
+            'full_name': "Повне ім'я / назва",
+            'inn': 'ІПН',
+            'legal_status': 'Правовий статус',
+            'company_name': 'Назва компанії',
+            'edrpou': 'ЄДРПОУ',
+            'years_experience': 'Роки досвіду',
+            'bio': '',
+            'contact_phone': 'Контактний телефон',
+            'region': 'Регіон',
+        }
         widgets = {
             'bio': forms.HiddenInput(),
         }
@@ -128,6 +170,20 @@ class PortfolioItemForm(forms.ModelForm):
         fields = ['item_type', 'title', 'description', 'text_content', 'image_file',
                   'video_file', 'pdf_file', 'embed_url', 'external_link',
                   'project_year', 'project_location', 'order']
+        labels = {
+            'item_type': 'Тип',
+            'title': 'Заголовок',
+            'description': '',
+            'text_content': 'Зміст',
+            'image_file': 'Зображення',
+            'video_file': 'Відео',
+            'pdf_file': 'PDF',
+            'embed_url': 'Посилання для вбудовування',
+            'external_link': 'Зовнішнє посилання',
+            'project_year': 'Рік проєкту',
+            'project_location': 'Місцезнаходження',
+            'order': 'Порядок',
+        }
         widgets = {
             'description': forms.HiddenInput(),
         }

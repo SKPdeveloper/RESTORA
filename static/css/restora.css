@@ -1,7 +1,8 @@
 :root {
-  --concrete-900: #1B1B1D;
-  --concrete-700: #2B2B2E;
-  --concrete-500: #4A4A4F;
+  /* Midnight Navy + Satin Black — dark backgrounds */
+  --concrete-900: #000C25;
+  --concrete-700: #1A1A1A;
+  --concrete-500: #2E3245;
 
   --steel-700: #5C636B;
   --steel-500: #8A9199;
@@ -11,13 +12,16 @@
   --glass-50: #F4F6F8;
   --glass-0: #FFFFFF;
 
-  --copper-500: #B87333;
-  --copper-700: #8E5824;
-  --copper-300: #D8A06A;
+  /* Rich Gold — primary accent (was copper) */
+  --copper-500: #C1913F;
+  --copper-700: #810819;   /* Deep Crimson — hover / dark accent */
+  --copper-300: #D4AB6A;
 
-  --success-700: #3B6E51;
-  --danger-700: #8B3A3A;
-  --warning-700: #B58E2C;
+  /* Moss Green — success */
+  --success-700: #3D5027;
+  /* Deep Crimson — danger */
+  --danger-700: #810819;
+  --warning-700: #C1913F;
 }
 
 html, body {
@@ -180,7 +184,10 @@ html, body {
 
 /* Landing */
 .landing-hero {
-  background: linear-gradient(135deg, var(--concrete-900) 0%, var(--concrete-700) 100%);
+  background: linear-gradient(rgba(27,27,29,0.68), rgba(27,27,29,0.78));
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
   color: var(--glass-0);
   min-height: 80vh;
   display: flex;
@@ -190,11 +197,7 @@ html, body {
 }
 
 .landing-hero::before {
-  content: '';
-  position: absolute;
-  top: 0; left: 0; right: 0; bottom: 0;
-  background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
-  opacity: 0.5;
+  display: none;
 }
 
 .landing-hero h1 {

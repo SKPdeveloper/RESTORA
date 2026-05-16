@@ -72,6 +72,12 @@ class Bid(models.Model):
                                               default=0)
     total_materials_amount = models.DecimalField(max_digits=12,
                                                   decimal_places=2, default=0)
+    reserve_percent = models.DecimalField(
+        max_digits=5, decimal_places=1, default=15,
+    )
+    inflation_percent = models.DecimalField(
+        max_digits=5, decimal_places=1, default=7,
+    )
     status = models.CharField(max_length=10, choices=Status.choices,
                                default=Status.DRAFT)
     submitted_at = models.DateTimeField(null=True, blank=True)
